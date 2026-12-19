@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { applyCommand, emptyState, publishState, stateSchema, writeSchema, type Filters, type Work, type LibraryRecord } from './model';
 
 export class LibraryError extends Error {
-  constructor(message: string, public status = 400) { super(message); }
+  constructor(message: string, public status = 400, public retryAfter?: number) { super(message); }
 }
 export function configured() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && /^[0-9a-f-]{36}$/i.test(process.env.LIBRARY_OWNER_ID ?? ''));

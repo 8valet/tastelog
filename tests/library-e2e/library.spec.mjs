@@ -238,6 +238,60 @@ test('remove updates the collection immediately while the server save is still p
 });
 
 
+test('legacy backups over 5 MB restore privately and can be undone', async ({ page, request }) => {
+  await login(page);
+  const headers = { Origin: origin, 'Content-Type': 'application/gzip' };
+  const invalid = { headers, data: Buffer.from('invalid') };
+  expect((await request.post('/api/library', invalid)).status()).toBe(401);
+  expect((await page.request.post('/api/library', invalid)).status()).toBe(400);
+  const backup = await (await page.request.get('/api/library/export')).json();
+  const start = backup.state.records.length;
+  const source = backup.state.records[0] ?? {
+    status: 'active', rating: null, favorite: null, episodes: 0, season: 1, platform: '', hours: null,
+    addedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), deletedAt: null,
+  };
+  for (let i = 0; i < 270; i++) {
+    const id = 'manual:bulk:' + i;
+    backup.state.works.push({ ...suggestions[0], id, title: 'Synthetic entry ' + i });
+    backup.state.records.push({ ...source, workId: id, visibility: 'private', notes: 'x'.repeat(19000), deletedAt: null });
+  }
+  const buffer = Buffer.from(JSON.stringify(backup, null, 2));
+  expect(buffer.length).toBeGreaterThan(5000000);
+  await page.goto('/admin/library?view=settings');
+  await page.getByLabel('Review a library backup').setInputFiles({ name: 'library.json', mimeType: 'application/json', buffer });
+  await page.getByLabel('I want to replace this library with the reviewed backup.').check();
+  await commit(page, 'Restore reviewed backup');
+  await expect(page.getByText('Backup restored.', { exact: true })).toBeVisible();
+  const exported = await (await page.request.get('/api/library/export')).json();
+  expect(exported.state.records).toHaveLength(start + 270);
+  expect(exported.state.records.at(-1).notes).toHaveLength(19000);
+  expect(await (await request.get('/api/library')).text()).not.toContain('manual:bulk:');
+  await commit(page, 'Undo this restore');
+  await expect(page.getByText('The pre-restore library was recovered.')).toBeVisible();
+  expect((await (await page.request.get('/api/library')).json()).state.records).toHaveLength(start);
+});
+
+test('removed public titles require a private restore before Add / Log can save them', async ({ page, request }) => {
+  await login(page);
+  const work = { ...suggestions[0], id: 'manual:removed-public', title: 'The Forgotten Harbor' };
+  await command(page.request, { op: 'save', work, patch: { status: 'active', visibility: 'public', rating: 4 } });
+  await command(page.request, { op: 'remove', workId: work.id, restore: false });
+  await page.goto('/admin/library');
+  await page.getByRole('button', { name: 'Add / Log', exact: true }).click();
+  await page.getByLabel('Find a title').fill(work.title);
+  await page.getByRole('button', { name: /The Forgotten Harbor/ }).click();
+  await expect(page.getByText(/Restore it privately/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save entry' })).toHaveCount(0);
+  await page.goto('/admin/library?view=settings');
+  await page.locator('.ordered-row').filter({ hasText: work.title }).getByRole('button', { name: 'Restore privately' }).click();
+  await expect(page.getByText('Collection entry restored privately.', { exact: true })).toBeVisible();
+  const owner = await (await page.request.get('/api/library')).json();
+  expect(owner.state.records.find(r => r.workId === work.id)).toMatchObject({ visibility: 'private', deletedAt: null, rating: 4 });
+  const visitor = await (await request.get('/api/library')).json();
+  expect(visitor.owner).toBe(false);
+  expect(visitor.state.records.some(r => r.workId === work.id)).toBe(false);
+});
+
 test('safe unrated logging, half stars, metadata correction and reviewed merge/undo', async ({ page }) => {
   await login(page);
   const stamp = new Date().toISOString();

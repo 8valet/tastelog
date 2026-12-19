@@ -7,6 +7,26 @@ const work = (id = 'manual:a', overrides: Partial<Work> = {}): Work => ({ id, ty
 const save = (s: LibraryState, w = work(), patch = {}, request = crypto.randomUUID()) => applyCommand(s, { op: 'save', work: w, patch }, request);
 const event = { id: 'event:1', workId: 'manual:a', date: null, rating: 4, review: 'Private review', spoiler: false, visibility: 'private', kind: 'watch', episodeFrom: null, episodeTo: null, season: 1 };
 
+test('removed public games require explicit private restoration before saving or logging', () => {
+  const game = work('manual:a', { type: 'games' });
+  const shared = save(emptyState(), game, { status: 'active', visibility: 'public', rating: 4, notes: 'private note' });
+  const removed = applyCommand(shared, { op: 'remove', workId: game.id, restore: false }, 'remove');
+  const log = { op: 'log', work: game, updateRating: false, event: { ...event, kind: 'completion' } };
+  assert.throws(() => save(removed, game, { status: 'wishlist' }), /Recently removed/);
+  assert.throws(() => applyCommand(removed, log, 'private-log'), /Recently removed/);
+  assert.equal(publishState(removed).records.length, 0);
+  const restored = applyCommand(removed, { op: 'remove', workId: game.id, restore: true }, 'restore');
+  assert.equal(restored.records[0].visibility, 'private');
+  const logged = applyCommand(restored, log, 'private-log');
+  assert.equal(logged.records[0].rating, 4);
+  assert.equal(logged.records[0].notes, 'private note');
+  assert.equal(publishState(logged).records.length, 0);
+  assert.equal(publishState(logged).events.length, 0);
+  const republished = applyCommand(logged, { op: 'edit', workId: game.id, patch: { visibility: 'public' } }, 'share');
+  assert.equal(publishState(republished).records.length, 1);
+  assert.equal(publishState(republished).events.length, 0);
+});
+
 test('Manga & Comics works keep optional validated formats across browsing, sharing and backup', () => {
   assert.deepEqual(types, ['movies', 'tv', 'anime', 'games', 'comics']);
   assert.equal(typeNames.comics, 'Manga & Comics');
@@ -213,4 +233,25 @@ test('public overview preserves owner order without publishing private activity 
   const legacy = { ...published, overview: undefined };
   assert.deepEqual(overviewPicks(legacy, 'movies').records.map(record => record.workId), [...expected].reverse());
   assert.deepEqual(overviewPicks(publishState(emptyState()), 'movies').records, []);
+});
+
+test('Steam edits preserve progress and private finishes are idempotent on shared games', () => {
+  const game = work('manual:a', { type: 'games' });
+  const initial = save(emptyState(), game, { status: 'active', visibility: 'public', hours: 12, favorite: 1, rating: 3 });
+  const edit = (patch: object) => applyCommand(initial, { op: 'edit', workId: game.id, patch }, 'edit');
+  for (const patch of [{ rating: 4.5 }, { rating: null }, { notes: 'Return north' }, { notes: 'Return north', rating: 4.5 }]) {
+    const state = edit(patch);
+    assert.deepEqual(state.records[0], { ...initial.records[0], ...patch, updatedAt: state.records[0].updatedAt });
+    assert.equal(state.events.length, 0);
+  }
+  for (const rating of [0, 4.25, 5.5]) assert.throws(() => edit({ rating }));
+  assert.throws(() => edit({ notes: 'x'.repeat(20001) }));
+  const command = { op: 'log', work: game, updateRating: false, event: { ...event, kind: 'completion' } };
+  const state = applyCommand(edit({ notes: 'Return north' }), command, 'finish');
+  assert.equal(state.records[0].rating, 3);
+  assert.equal(applyCommand(initial, { ...command, updateRating: true }, 'rated').records[0].rating, 4);
+  assert.equal(publishState(state).records[0].status, 'completed');
+  assert.doesNotMatch(JSON.stringify(publishState(state)), /Return north|Private review/);
+  assert.equal(applyCommand(state, command, 'finish').events.length, 1);
+  assert.throws(() => applyCommand(state, command, 'again'));
 });

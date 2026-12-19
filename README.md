@@ -17,6 +17,7 @@ Keep a collection, rate titles with half stars, write a diary, organize lists, a
 - Activity statistics by year or lifetime.
 - **Pick for me**: a spinning poster reel that fairly picks from your planned titles.
 - Optional TMDB, MyAnimeList, and IGDB catalog search, using your own credentials.
+- Optional [Steam companion API](#steam-companion-api) for game status, ratings and private wishlist imports.
 - Optional Trakt connection with explicit watch-history review and private imports.
 - Full JSON backups and restore, plus collection CSV export.
 - Owner login through Supabase, with separate private and public database documents plus transactionally maintained indexed read tables.
@@ -77,6 +78,16 @@ Keep provider secrets on the server. Only presentation settings and the Supabase
 
 See [catalog and Trakt configuration](docs/integrations.md), [deployment](docs/deployment.md), and [architecture](docs/architecture.md).
 
+## Steam companion API
+
+These routes require an authenticated library owner. A separate client supplies Steam AppIDs. TasteLog does not poll Steam or change your Steam wishlist.
+
+- `GET /api/library?steam=summary` returns game identifiers, titles, aliases and the fields needed for the status row. It reports whether a note exists and omits the note text and diary.
+- `GET /api/library/catalog?type=games&steamAppId=123` checks a single AppID against the [IGDB catalog](docs/integrations.md). Ambiguous matches require review.
+- `POST /api/library/steam/wishlist` accepts a same-origin preview such as `{"action":"preview","appIds":[123]}`. To import, send `action` set to `apply`, the preview's `revision`, a unique `requestId` and an `items` array of up to 25 selected `{appId, workId}` pairs. Use the same request when retrying a timeout. Refresh the preview after a 409 and respect `Retry-After` on a 429.
+
+Imports add new games privately. They leave existing and removed titles alone. Editing a shared game can change its public rating or status, even when the accompanying note or diary entry is private. Restoring a removed collection entry requires an explicit action in **Recently removed** and starts it private.
+
 ## Development
 
 TasteLog is the canonical source for future reusable library development. See the
@@ -97,6 +108,8 @@ npm run check:release        # Scan tracked release files for excluded material
 
 The browser fixture runs its own synthetic authentication service and PGlite database. It never connects to your Supabase project or live catalog APIs. Test credentials are deliberately fake and are used only by the separate test process. Test results do not prove live provider availability or email delivery.
 
+To exercise Steam matching and imports offline, set `LIBRARY_STEAM_FIXTURES=1` for `npm run test:library:e2e -- steam.spec.mjs`. The default run covers installations without an IGDB configuration.
+
 Regenerate the public demo media with `node scripts/record-demo.mjs`. It starts the same isolated local service, signs in with disposable test credentials, and uses a temporary database. The browser fetches the sample covers from their catalog image hosts; no live account or provider API keys are used.
 
 Edit `app/(en)/library/library-base.css` and `library-additions.css` for styling. `npm run build:library-css` compiles them into `library.css`; production builds run it automatically. The `(en)` route group organizes files and does not appear in URLs.
@@ -105,7 +118,7 @@ Edit `app/(en)/library/library-base.css` and `library-additions.css` for styling
 
 Tastelog is a single-owner application, not a multi-user hosted service. Each person deploys their own copy and supplies their own database and API settings. It does not include public signup, automatic tracker sync, Steam achievements, or episode-level synchronization. Trakt imports require review and never write back to Trakt. Third-party tracker exports need conversion to the versioned Tastelog backup schema; there is no general Letterboxd/MAL/Backloggd import wizard.
 
-The state is a bounded JSONB document: up to 5,000 titles, 20,000 diary events, and 1,000 lists. UI backups are limited to 5 MB. See the architecture guide before expanding these bounds.
+The library supports up to 5,000 titles, 20,000 diary events and 1,000 lists. See [backup and restore limits](docs/setup.md#backups) before restoring a large library.
 
 ## License and credits
 

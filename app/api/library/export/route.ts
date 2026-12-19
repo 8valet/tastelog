@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
   try {
     const { state } = await readLibrary(true);
     const isCsv = request.nextUrl.searchParams.get('format') === 'csv';
-    return new NextResponse(isCsv ? csv(state) : JSON.stringify(exportBackup(state), null, 2), {
+    return new NextResponse(isCsv ? csv(state) : JSON.stringify(exportBackup(state)), {
       headers: { ...privateHeaders, 'Content-Type': isCsv ? 'text/csv; charset=utf-8' : 'application/json', 'Content-Disposition': `attachment; filename="media-library-${new Date().toISOString().slice(0, 10)}.${isCsv ? 'csv' : 'json'}"` },
     });
   } catch (error) { return failure(error); }

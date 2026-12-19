@@ -57,6 +57,10 @@ Open `/admin/library`, sign in, and add one title manually. Refresh to confirm i
 
 In Admin, download a complete JSON backup before replacing data. A restore validates and replaces the state after review; preserve a pre-restore copy. CSV is a collection summary and cannot restore the diary or ordered lists.
 
+The restore screen accepts existing indented exports and compact JSON backups. It reviews files up to 64 MB and checks the encoded restore request before confirmation. Requests of 4 MB or more use gzip. The server limits uploads to 6 MB and expanded requests to 32 MB. A hosting provider may have a smaller upload limit. Keep the original export for offline recovery if the screen cannot accept it.
+
+To add a removed title again, use **Admin → Recently removed → Restore privately**. This keeps your rating and notes. Share the collection entry again explicitly if you want visitors to see it. Diary entries and lists retain their independent visibility.
+
 New backups use the `media-library` version 1 envelope. Existing `aziz-library` version 1 backups remain readable for compatibility with the original application. That format identifier is retained deliberately; no original records ship with it. Never commit a personal backup or recovery URL.
 
 ## Troubleshooting

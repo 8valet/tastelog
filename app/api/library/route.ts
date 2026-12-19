@@ -1,10 +1,15 @@
 import { NextRequest } from 'next/server';
 import { readLibrary, readIndexedBrowse, readIndexedWork, writeLibrary } from '../../../lib/library/server';
-import { body, failure, json } from '../../../lib/library/http';
+import { libraryWriteBody, failure, json } from '../../../lib/library/http';
+import { steamSummary } from '../../../lib/library/steam';
 export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   try {
     const params = request.nextUrl.searchParams;
+    if (params.get('steam') === 'summary') {
+      const { state, revision } = await readLibrary(true);
+      return json({ owner: true, revision, state: steamSummary(state) });
+    }
     // Indexed detail and collection queries never load the full JSON document.
     if (params.has('work')) {
       const workId = params.get('work') || '';
@@ -23,7 +28,9 @@ export async function GET(request: NextRequest) {
 }
 export async function POST(request: NextRequest) {
   try {
-    const saved = await writeLibrary(await body(request));
+    const input = await libraryWriteBody(request);
+    if (input?.command?.op === 'steam-wishlist-add') return json({ error: 'Use the Steam wishlist importer.' }, 400);
+    const saved = await writeLibrary(input);
     // The owner already has the full snapshot in the browser. Returning it on
     // every mutation needlessly transfers a megabyte-scale document again.
     return json({ revision: saved.revision, owner: saved.owner });

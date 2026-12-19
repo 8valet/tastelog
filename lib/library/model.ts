@@ -76,6 +76,7 @@ export const commandSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('reconcile'), sourceId: id, work: workSchema, recordFrom: z.enum(['source', 'target']) }).strict(),
   z.object({ op: z.literal('metadata'), work: workSchema }).strict(),
   z.object({ op: z.literal('trakt-import'), entries: z.array(traktEntrySchema).min(1).max(50) }).strict(),
+  z.object({ op: z.literal('steam-wishlist-add'), works: z.array(workSchema).min(1).max(25) }).strict(),
   z.object({ op: z.literal('save'), work: workSchema, patch: recordPatch }).strict(),
   z.object({ op: z.literal('edit'), workId: id, patch: recordPatch }).strict(),
   z.object({ op: z.literal('remove'), workId: id, restore: z.boolean() }).strict(),
@@ -104,11 +105,12 @@ export function applyCommand(input: LibraryState, raw: unknown, requestId: strin
     if (existingWork) { if (existingWork.type !== work.type) throw new LibraryCommandError('The title category cannot change.'); if (existingWork.provider === 'manual' && work.provider === 'manual') Object.assign(existingWork, work); }
     else s.works.push(work);
     let r = s.records.find(r => r.workId === work.id);
+    if (r?.deletedAt) throw new LibraryCommandError('Restore this title in Admin → Recently removed before saving or logging it.');
     if (!r) {
       r = { workId: work.id, status: 'backlog', rating: null, visibility: 'private', favorite: null, notes: '', episodes: 0, season: 1, platform: '', hours: null, addedAt: now, updatedAt: now, deletedAt: null };
       s.records.push(r);
     }
-    Object.assign(r, patch, { updatedAt: now, deletedAt: null });
+    Object.assign(r, patch, { updatedAt: now });
     return r;
   };
   switch (command.op) {
@@ -159,11 +161,23 @@ export function applyCommand(input: LibraryState, raw: unknown, requestId: strin
       }
       break;
     }
+    case 'steam-wishlist-add': {
+      if (Math.max(s.works.length, s.records.length) + command.works.length > 5000)
+        throw new LibraryCommandError('Library capacity exceeded.');
+      for (const work of command.works) {
+        if (work.type !== 'games' || work.provider !== 'igdb' || !/^[1-9]\d{0,11}$/.test(work.providerId) ||
+            work.id !== 'igdb:game:' + work.providerId || s.works.some(w => w.id === work.id) ||
+            s.records.some(r => r.workId === work.id)) throw new LibraryCommandError('Expected a new IGDB game.');
+        save(work, { status: 'wishlist', visibility: 'private' });
+      }
+      break;
+    }
     case 'save': save(command.work, command.patch); break;
     case 'edit': Object.assign(requireRecord(command.workId), command.patch, { updatedAt: now }); break;
     case 'remove': {
       const r = s.records.find(r => r.workId === command.workId);
       if (!r) throw new LibraryCommandError('Title not found.');
+      if (command.restore && r.deletedAt) r.visibility = 'private';
       r.deletedAt = command.restore ? null : now; r.updatedAt = now;
       break;
     }
@@ -271,6 +285,20 @@ export function browse(s: LibraryState, f: Filters, pageSize = 48) {
 
 export const backupSchema = z.object({ format: z.enum(['media-library', 'aziz-library']), version: z.literal(1), exportedAt: stamp, state: stateSchema }).strict();
 export function exportBackup(state: LibraryState) { return { format: 'media-library' as const, version: 1 as const, exportedAt: new Date().toISOString(), state }; }
+
+// File review also accepts legacy indented exports. Request limits are in
+// encoded bytes and cover the restore envelope, including the revision.
+export const maxRestoreBytes = 32_000_000;
+export const maxBackupFileBytes = 2 * maxRestoreBytes;
+export const maxUploadBytes = 6_000_000;
+export async function encodeRestore(payload: string) {
+  const file = new Blob([payload], { type: 'application/json' });
+  if (file.size > maxRestoreBytes) throw new Error('This library exceeds the 32 MB browser restore limit. Keep the backup for offline recovery.');
+  if (file.size < 4_000_000) return file;
+  const compressed = await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  if (compressed.size > maxUploadBytes) throw new Error('The compressed backup exceeds the 6 MB upload limit. Keep the backup for offline recovery.');
+  return compressed.slice(0, compressed.size, 'application/gzip');
+}
 export function csv(state: LibraryState) {
   const quote = (v: unknown) => '"' + String(v ?? '').replace(/^(?:\s*[=+@\-]|[\t\r\n])/, "'$&").replace(/"/g, '""') + '"';
   return [['Title', 'Type', 'Year', 'Status', 'My rating', 'Episodes', 'Platform', 'Hours', 'Visibility', 'Format'], ...state.records.filter(r => !r.deletedAt).map(r => {

@@ -76,7 +76,9 @@ test('year activity includes collection status, list rows stay transparent, and 
   await rating.focus();
   await page.keyboard.press('ArrowRight');
   await expect(rating).toHaveValue('9');
+  const saving = page.waitForResponse(r => new URL(r.url()).pathname === '/api/library' && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  expect((await saving).status()).toBe(200);
   const saved = await (await page.request.get('/api/library')).json();
   expect(saved.state.records[0].rating).toBe(4.5);
 
