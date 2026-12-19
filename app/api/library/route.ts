@@ -12,7 +12,9 @@ export async function GET(request: NextRequest) {
 }
 export async function POST(request: NextRequest) {
   try {
-    const saved = await writeLibrary(await body(request));
+    const input = await body(request);
+    if (input?.command?.op === 'steam-wishlist-add') return json({ error: 'Use the Steam wishlist importer.' }, 400);
+    const saved = await writeLibrary(input);
     // The owner already has the full snapshot in the browser. Returning it on
     // every mutation needlessly transfers a megabyte-scale document again.
     return json({ revision: saved.revision, owner: saved.owner });

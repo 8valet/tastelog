@@ -22,3 +22,7 @@ jobs:
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm run test:library:e2e
+      - name: Verify Steam with the isolated IGDB fixture
+        run: npm run test:library:e2e -- steam.spec.mjs
+        env:
+          LIBRARY_STEAM_FIXTURES: '1'

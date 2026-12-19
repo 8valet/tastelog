@@ -8,7 +8,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "build:library-css": "node scripts/build-library-css.mjs",
-    "test:library": "node --test tests/library-model.test.ts tests/library-trakt.test.ts tests/library-database.test.mjs tests/library-artwork.test.ts tests/config.test.ts",
+    "test:library": "node --test tests/library-model.test.ts tests/library-steam.test.ts tests/library-trakt.test.ts tests/library-database.test.mjs tests/library-artwork.test.ts tests/config.test.ts",
     "test:library:e2e": "playwright test --config playwright.library.config.mjs",
     "test": "npm run test:library",
     "check:release": "node scripts/check-release.mjs"
@@ -35,7 +35,7 @@
     "typescript": "6.0.3"
   },
   "name": "tastelog",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Your taste, logged. A self-hosted library for movies, TV, anime, manga, comics, and games.",
   "license": "MIT",

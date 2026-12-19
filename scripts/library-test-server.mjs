@@ -59,9 +59,13 @@ const server = createServer(async (req, res) => {
   } catch (error) { send({ message: error.message, code: error.code || 'XX000' }, error.code === '40001' ? 409 : 403); }
 });
 await new Promise(resolve => server.listen(3212, '127.0.0.1', resolve));
-const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'dev', '-p', '3211'], {
+const steam = process.env.LIBRARY_STEAM_FIXTURES === '1' ? {
+  NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --import=./tests/fixtures/steam-catalog.mjs').trim(),
+  TWITCH_CLIENT_ID: 'synthetic', TWITCH_CLIENT_SECRET: 'synthetic',
+} : {};
+const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'dev', ...(process.env.LIBRARY_TEST_WEBPACK === '1' ? ['--webpack'] : []), '-H', '127.0.0.1', '-p', '3211'], {
   stdio: 'inherit', windowsHide: true,
-  env: { ...process.env, LIBRARY_TEST_DIST_DIR: '.next-library-tests', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:3212', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'isolated-test-anon-key', LIBRARY_OWNER_ID: ownerId, TMDB_READ_TOKEN: '', MAL_CLIENT_ID: '', TWITCH_CLIENT_ID: '', TWITCH_CLIENT_SECRET: '', TRAKT_CLIENT_ID: 'isolated-test-client', TRAKT_ENCRYPTION_KEY: 'a'.repeat(64), TRAKT_REDIRECT_URI: 'https://library.example/api/library/trakt/callback' },
+  env: { ...process.env, LIBRARY_TEST_DIST_DIR: '.next-library-tests', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:3212', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'isolated-test-anon-key', LIBRARY_OWNER_ID: ownerId, TMDB_READ_TOKEN: '', MAL_CLIENT_ID: '', TWITCH_CLIENT_ID: '', TWITCH_CLIENT_SECRET: '', TRAKT_CLIENT_ID: 'isolated-test-client', TRAKT_ENCRYPTION_KEY: 'a'.repeat(64), TRAKT_REDIRECT_URI: 'https://library.example/api/library/trakt/callback', ...steam },
 });
 const stop = () => { child.kill(); server.close(); db.close().finally(() => process.exit()); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop); child.on('exit', () => { server.close(); db.close().finally(() => process.exit()); });

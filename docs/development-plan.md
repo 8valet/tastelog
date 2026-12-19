@@ -168,3 +168,11 @@ All development uses isolated synthetic accounts, records, backups, and mocked
 catalog/Trakt transports. Do not load the personal database or use production
 credentials to validate this batch. Never include private account screenshots,
 tokens, personal imports, or custom poster mappings in fixtures or review output.
+
+## v1.3.0 Steam companion support
+
+Before release, run the browser suite with the normal disconnected catalog and repeat the Steam test with its rate-limited synthetic provider. Verify the owner-only routes, private defaults, replay safety and rollback with the previous client. Review the Steam API changes separately from the existing read path migrations. Downstream adoption still requires the stable tag and commit described in [Portfolio updates](portfolio-updates.md).
+
+This release builds on v1.2.0 and covers editor contract tests and guarded Steam wishlist preview/apply. The external plugin has independent UI and Lua transport tests. Existing library commands, private defaults, the existing read path and version-1 backups are retained. No database change is needed. Disable the client sync and revert to the previous client to roll back. Already added games remain ordinary private records.
+
+The editor can verify an unlinked Steam AppID using the owner catalog route. The Steam reader remains gated to a tested client build. Its local check reads only the list and count. Opt-in future-only sync skips the initial catalog preview and scans on startup, reconnect, manual request and every three hours. The isolated rollback rehearsal verified that the previous client reads the same imported and completed records without changing private notes, diary history or the library revision. Synthetic tests cover matching and import. Deployments must verify the provider configuration separately. No client is enrolled automatically.

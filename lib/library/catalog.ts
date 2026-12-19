@@ -1,4 +1,5 @@
 import 'server-only';
+import { lookupSteam, type SteamQuery } from './steam';
 import { Work, workSchema } from './model';
 import { LibraryError } from './server';
 
@@ -7,6 +8,7 @@ export function catalogAvailability() {
 }
 async function request(url: string, init?: RequestInit) {
   const response = await fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(9000) });
+  if (response.status === 429) throw new LibraryError('Catalog rate limited.', 429);
   if (!response.ok) throw new LibraryError('This catalog is temporarily unavailable. Try again or add the title manually.', 502);
   return response.json();
 }
@@ -32,13 +34,32 @@ function malWork(t: MalTitle, type: 'anime' | 'comics' = 'anime'): Work {
 }
 type Game = { id: number; name: string; first_release_date?: number; summary?: string; cover?: { image_id: string }; genres?: { name: string }[]; url?: string; alternative_names?: { name: string }[] };
 let twitchToken: { value: string; expires: number } | null = null;
-async function igdb(query: string) {
+// The catalog and wishlist handlers can be bundled separately in one Node worker.
+// Keep the rolling IGDB budget shared there. Other workers may still receive 429.
+const worker = globalThis as typeof globalThis & { tasteLogIgdbStarts?: number[] };
+async function waitForIgdb() {
+  const starts = worker.tasteLogIgdbStarts ??= [];
+  const deadline = performance.now() + 3000;
+  for (;;) {
+    const now = performance.now();
+    while (starts.length && starts[0] <= now - 1050) starts.shift();
+    if (starts.length < 4) {
+      starts.push(now);
+      return;
+    }
+    const next = starts[0] + 1050;
+    if (next > deadline) throw new LibraryError('Catalog rate limited.', 429);
+    await new Promise(resolve => setTimeout(resolve, Math.ceil(next - now)));
+  }
+}
+async function igdb(query: string, endpoint: Parameters<SteamQuery>[0] = 'games') {
   if (!twitchToken || twitchToken.expires < Date.now()) {
     const params = new URLSearchParams({ client_id: process.env.TWITCH_CLIENT_ID!, client_secret: process.env.TWITCH_CLIENT_SECRET!, grant_type: 'client_credentials' });
     const result = await request('https://id.twitch.tv/oauth2/token', { method: 'POST', body: params });
     twitchToken = { value: result.access_token, expires: Date.now() + Math.max(0, result.expires_in - 120) * 1000 };
   }
-  return request('https://api.igdb.com/v4/games', { method: 'POST', headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID!, Authorization: `Bearer ${twitchToken.value}`, 'Content-Type': 'text/plain' }, body: query });
+  await waitForIgdb();
+  return request('https://api.igdb.com/v4/' + endpoint, { method: 'POST', headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID!, Authorization: `Bearer ${twitchToken.value}`, 'Content-Type': 'text/plain' }, body: query });
 }
 const gameFields = 'fields id,name,first_release_date,summary,cover.image_id,genres.name,url,alternative_names.name;';
 function gameWork(t: Game): Work {
@@ -79,4 +100,14 @@ export async function catalogDetails(type: Work['type'], providerId: string): Pr
     if (!results[0]) throw new LibraryError('That catalog title was not found.', 404);
     return gameWork(results[0]);
   } catch (error) { if (error instanceof LibraryError) throw error; throw new LibraryError('Title details could not be loaded. Try again.', 502); }
+}
+
+export async function resolveSteamApps(appIds: number[]) {
+  if (!catalogAvailability().games) throw new LibraryError('Configure IGDB before importing.', 503);
+  try {
+    return await lookupSteam(appIds, (endpoint, query) => igdb(query, endpoint), row => gameWork(row as Game));
+  } catch (error) {
+    if (error instanceof LibraryError && error.status === 429) throw error;
+    throw new LibraryError('Steam catalog matching is unavailable.', 503);
+  }
 }

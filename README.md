@@ -103,7 +103,7 @@ Edit `app/(en)/library/library-base.css` and `library-additions.css` for styling
 
 ## Scope
 
-Tastelog is a single-owner application, not a multi-user hosted service. Each person deploys their own copy and supplies their own database and API settings. It does not include public signup, automatic tracker sync, Steam achievements, or episode-level synchronization. Trakt imports require review and never write back to Trakt. Third-party tracker exports need conversion to the versioned Tastelog backup schema; there is no general Letterboxd/MAL/Backloggd import wizard.
+Tastelog is a single-owner application, not a multi-user hosted service. Each person deploys their own copy and supplies their own database and API settings. It does not include public signup, built-in tracker polling, Steam achievements, or episode-level synchronization. Trakt imports require review and never write back to Trakt. Third-party tracker exports need conversion to the versioned Tastelog backup schema; there is no general Letterboxd/MAL/Backloggd import wizard.
 
 The state is a bounded JSONB document: up to 5,000 titles, 20,000 diary events, and 1,000 lists. UI backups are limited to 5 MB. See the architecture guide before expanding these bounds.
 
@@ -112,3 +112,17 @@ The state is a bounded JSONB document: up to 5,000 titles, 20,000 diary events, 
 Application code is [MIT licensed](LICENSE), copyright 2026 [8valet](https://github.com/8valet). Third-party providers, metadata, posters, and trademarks retain their respective rights and terms; the MIT license does not grant rights to their content. The bundled Trakt logo is provider attribution artwork, not original application art. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Tastelog was extracted from the author's personal portfolio library into a standalone application. The public repository starts with fresh history and contains no original account configuration or records.
+
+### Steam companion support
+
+The owner API accepts half-star rating edits, private notes and private game completions through the existing library commands. The companion runs separately. A shared game's status and rating remain visible when changed. Collection notes are always private.
+
+The owner-only `GET /api/library/catalog?type=games&steamAppId=123` verifies a single Steam AppID using the wishlist resolver. It returns a matched game, a missing mapping, a review decision or an unconfigured catalog. A provider outage returns an error. An explicit manual entry remains possible without a configured catalog.
+
+`POST /api/library/steam/wishlist` is an owner-only, same-origin integration for private additions. Configure the existing IGDB catalog first. Preview with `{"action":"preview","appIds":[101]}`. To add selected matches, submit `action: "apply"`, the returned revision, a fresh requestId and up to 25 `{appId, workId}` pairs. Reuse the exact request on timeout. Refresh the preview after a 409. Revalidation blocks stale matches and existing or removed works. The endpoint never contacts Steam or deletes a title. No migration or background job runs at install.
+
+Enable the server routes before pairing a compatible Steam client. With sync paused, verify a known Steam AppID through both catalog lookup and wishlist preview. Confirm the work ID matches, the revision stays unchanged and a signed-out request is rejected. Keep automatic sync off on unsupported Steam builds. A future-only baseline avoids matching the existing wishlist.
+
+Catalog search, preview and apply share a limit of four IGDB request starts per 1.05 seconds within a Node worker. Separate workers can still reach the [IGDB application limit](https://api-docs.igdb.com/#rate-limits). Respect `Retry-After` on a 429 response. Keep the last successful sync checkpoint on provider errors.
+
+Test the provider path offline with `LIBRARY_STEAM_FIXTURES=1` set for `npm run test:library:e2e -- steam.spec.mjs`. Set `LIBRARY_TEST_WEBPACK=1` for isolated browser tests on filesystems with frequent file changes. Keep both flags out of deployed environments.

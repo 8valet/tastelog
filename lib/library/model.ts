@@ -76,6 +76,7 @@ export const commandSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('reconcile'), sourceId: id, work: workSchema, recordFrom: z.enum(['source', 'target']) }).strict(),
   z.object({ op: z.literal('metadata'), work: workSchema }).strict(),
   z.object({ op: z.literal('trakt-import'), entries: z.array(traktEntrySchema).min(1).max(50) }).strict(),
+  z.object({ op: z.literal('steam-wishlist-add'), works: z.array(workSchema).min(1).max(25) }).strict(),
   z.object({ op: z.literal('save'), work: workSchema, patch: recordPatch }).strict(),
   z.object({ op: z.literal('edit'), workId: id, patch: recordPatch }).strict(),
   z.object({ op: z.literal('remove'), workId: id, restore: z.boolean() }).strict(),
@@ -156,6 +157,17 @@ export function applyCommand(input: LibraryState, raw: unknown, requestId: strin
         if (!existing) s.records.push({ workId: work.id, status: work.type === 'movies' ? 'completed' : 'active', rating: null, visibility: 'private', favorite: null, notes: '', episodes: 0, season: 1, platform: '', hours: null, addedAt: now, updatedAt: now, deletedAt: null });
         if (existing?.status === 'backlog') { existing.status = work.type === 'movies' ? 'completed' : 'active'; existing.updatedAt = now; }
         s.events.push({ ...event, createdAt: now, updatedAt: now, deletedAt: null });
+      }
+      break;
+    }
+    case 'steam-wishlist-add': {
+      if (Math.max(s.works.length, s.records.length) + command.works.length > 5000)
+        throw new LibraryCommandError('Library capacity exceeded.');
+      for (const work of command.works) {
+        if (work.type !== 'games' || work.provider !== 'igdb' || !/^[1-9]\d{0,11}$/.test(work.providerId) ||
+            work.id !== 'igdb:game:' + work.providerId || s.works.some(w => w.id === work.id) ||
+            s.records.some(r => r.workId === work.id)) throw new LibraryCommandError('Expected a new IGDB game.');
+        save(work, { status: 'wishlist', visibility: 'private' });
       }
       break;
     }
