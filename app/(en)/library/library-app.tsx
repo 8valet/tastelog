@@ -291,7 +291,7 @@ function LibraryAppContent({ initial, initialBrowse, preview = false, configured
 
   return <div className="az-library" ref={markReady}>
     <a className="skip" href="#library-main">Skip to library</a>
-    <header className="masthead"><div className="masthead-inner"><LibraryViewLink className="identity" href={href('overview')}>Library</LibraryViewLink>
+    <header className="masthead"><div className="masthead-inner"><LibraryViewLink className="identity" href={href('overview')}><span className="monogram" aria-hidden="true">T</span><span>Tastelog</span></LibraryViewLink>
       <nav aria-label="Library">{['overview', 'collection', 'diary', 'lists', ...(owner ? ['settings'] : [])].map(v => <LibraryViewLink key={v} href={href(v)} aria-current={view === v ? 'page' : undefined}>{v === 'settings' ? 'Admin' : v[0].toUpperCase() + v.slice(1)}</LibraryViewLink>)}</nav>
       <div className="header-actions">{owner ? <><button type="button" className="secondary" onClick={() => open(() => setRoulette(true))}>Pick for me</button><button className="primary" onClick={() => open(() => setLog('search'))}><Icon name="plus" />Add / Log</button></> : <Link className="secondary" href="/admin/library">Owner login</Link>}</div>
     </div></header>
@@ -299,6 +299,16 @@ function LibraryAppContent({ initial, initialBrowse, preview = false, configured
       <section className="profile"><div className="profile-identity"><div><h1>{libraryConfig.name}</h1><p>{libraryConfig.description}</p></div></div><div className="profile-actions"><span>{owner ? 'Private owner workspace' : 'Published collection'}</span><Link href="/library">Public library <Icon name="arrow" /></Link></div></section>
       {error && <div className="save-error"><ErrorText value={error} />{configured && <button className="secondary" onClick={view === 'collection' ? () => setBrowseFailedKey(null) : refresh}>Refresh library</button>}</div>}
       {!configured ? <Setup admin={admin} /> : admin && !owner ? <Login /> : <>
+        {view === 'overview' && owner && state.works.length === 0 && <section className="welcome-panel" aria-labelledby="welcome-heading">
+          <div><p className="welcome-kicker">Private by default</p>
+            <h2 id="welcome-heading">Start your library</h2>
+            <p>Enter a title by hand or connect a catalog to search for it. You choose what visitors can see.</p>
+          </div>
+          <div className="welcome-actions">
+            <button className="primary" onClick={() => open(() => setLog('search'))}>Add your first title</button>
+            <LibraryViewLink className="secondary" href={href('settings')}>Catalog settings</LibraryViewLink>
+          </div>
+        </section>}
         {view === 'overview' && <div className="overview-layout"><div>
           <LibraryStats state={state} period={statsPeriod} years={statsYears} onPeriodChange={setStatsPeriod} />
           {owner && <section className="section"><div className="section-heading"><h2>Continue</h2><LibraryViewLink href={href('collection', { status: 'active' })}>View all</LibraryViewLink></div>
@@ -311,7 +321,7 @@ function LibraryAppContent({ initial, initialBrowse, preview = false, configured
             return <section className="section" key={type}><div className="section-heading"><div><h2>{typeNames[type]}</h2><p className="muted">{selection.label === 'Favorites' ? 'Favorites' : type === 'games' ? 'Recently finished' : type === 'comics' ? 'Recently read' : 'Recently watched'}</p></div><LibraryViewLink href={href('collection', { type })}>View all</LibraryViewLink></div><div className="poster-grid">{picks.map((r, i) => poster(getWork(r.workId), i, type === 'movies' && i < 3))}</div>{!picks.length && <p className="section-empty">{owner ? `Your ${typeNames[type].toLowerCase()} will appear here after you add them.` : 'No published titles yet.'}</p>}</section>;
           })}
         </div><aside className="sidebar"><div className="section-heading"><h2>Recent diary</h2><LibraryViewLink href={href('diary')}>View all</LibraryViewLink></div>{activeEvents.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt.localeCompare(a.createdAt)).slice(0, 4).map(e => <button key={e.id} className="diary-mini" onClick={() => showWork(getWork(e.workId))}><Cover work={getWork(e.workId)} /><span><strong>{getWork(e.workId).title}</strong><span>{e.date || 'Date unknown'}</span><Rating rating={e.rating} /></span></button>)}{!activeEvents.length && <p className="section-empty">{owner ? 'Log an activity to begin your diary.' : 'No published diary entries yet.'}</p>}
-          {owner && <div className="sidebar-note"><h2>Your workspace</h2><p>{activeRecords.length} titles · {activeEvents.length} diary entries · {activeLists.length} lists</p><LibraryViewLink className="source-link" href={href('settings')}>Manage library <Icon name="arrow" /></LibraryViewLink><p>Manage your Harbor → Trakt connection in Admin. Manual logging is always available.</p></div>}</aside></div>}
+          {owner && <div className="sidebar-note"><h2>Your workspace</h2><p>{activeRecords.length} titles · {activeEvents.length} diary entries · {activeLists.length} lists</p><LibraryViewLink className="source-link" href={href('settings')}>Manage library <Icon name="arrow" /></LibraryViewLink><p>Connect Trakt in Admin to review and import watch history.</p></div>}</aside></div>}
 
         {view === 'collection' && <section><div className="view-title"><div><h2>{filters.list ? activeLists.find(l => l.id === filters.list)?.name || 'List' : 'Collection'}</h2><p>{owner ? 'Your titles, your ratings, your order.' : 'Titles selected for sharing.'}</p></div></div>
           <div className="filters">{types.map(t => <button key={t} className="filter" aria-pressed={filters.type === t} onClick={() => navigateFilter('type', filters.type === t ? '' : t)}>{typeNames[t]}</button>)}

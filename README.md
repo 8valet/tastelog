@@ -1,18 +1,20 @@
 # Tastelog
 
-Your taste, logged. A self-hosted personal library for movies, TV, anime, and games.
+[![CI](https://github.com/8valet/tastelog/actions/workflows/ci.yml/badge.svg)](https://github.com/8valet/tastelog/actions/workflows/ci.yml)
 
-Keep a collection, rate titles with half stars, write a diary, organize lists, and pick your next watch or play from your backlog. Each installation belongs to one owner; visitors see only the titles, diary entries, and lists you choose to publish.
+Your taste, logged. A self-hosted personal library for movies, TV, anime, manga, comics, and games.
+
+Keep a collection, rate titles with half stars, write a diary, organize lists, and choose what to watch, read, or play next. Each installation belongs to one owner. Visitors see only the titles, diary entries, and lists you choose to publish.
 
 ![Tastelog collection featuring sample titles from movies, anime, and games](docs/screenshots/overview.png)
 
-[Watch the short demo](docs/demo.gif) · [WebM recording](docs/demo.webm)
+[Watch the short demo](docs/demo.gif) · [WebM recording](docs/demo.webm) · [Setup guide](docs/setup.md) · [Contributing](CONTRIBUTING.md)
 
 ## Features
 
-- Movies, TV, anime, and games in one collection, with poster and list views.
+- Movies, TV, anime, manga, comics, and games in one collection, with poster and list views.
 - Search, genre/status/rating/year filters, sorting, and shareable view URLs.
-- Five-star ratings with half stars; current ratings and diary ratings stay separate.
+- Choose half stars on a five-star scale or whole points out of ten. Current ratings and diary ratings stay separate.
 - Diary entries, reviews, favorites, ordered lists, and recoverable removal.
 - Activity statistics by year or lifetime.
 - **Pick for me**: a spinning poster reel that fairly picks from your planned titles.

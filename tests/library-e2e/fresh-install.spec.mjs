@@ -8,7 +8,10 @@ test('fresh installation adds its first manual title with no catalog credentials
   await expect(page.getByRole('button', { name: 'Add / Log', exact: true })).toBeVisible();
   const initial = await (await page.request.get('/api/library')).json();
   expect(initial.state.works).toEqual([]);
-  await page.getByRole('button', { name: 'Add / Log', exact: true }).click();
+  const welcome = page.getByRole('region', { name: 'Start your library' });
+  await expect(welcome).toBeVisible();
+  await expect(welcome.getByRole('link', { name: 'Catalog settings' })).toHaveAttribute('href', /view=settings/);
+  await welcome.getByRole('button', { name: 'Add your first title' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Search catalog', exact: true })).toBeDisabled();
   await expect(dialog.locator('.search-results')).toHaveCount(0);
@@ -19,6 +22,7 @@ test('fresh installation adds its first manual title with no catalog credentials
   await dialog.getByRole('button', { name: 'Save entry', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await page.reload();
+  await expect(welcome).toHaveCount(0);
   const current = await (await page.request.get('/api/library')).json();
   expect(current.state.works[0].title).toBe('A First Evening');
   expect(current.state.records[0].status).toBe('backlog');

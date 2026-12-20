@@ -35,7 +35,7 @@ test('failed connections explain recovery without leaving stale errors after a s
   let connected = false;
   await page.route('**/api/library/trakt', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ configured: true, canConnect: true, connected, username: 'fixture', preview: null }) }));
   await page.goto('/admin/library?view=settings&trakt=failed&trakt_reason=token');
-  const connectionSection = page.getByRole('region', { name: 'Harbor → Trakt' });
+  const connectionSection = page.getByRole('region', { name: 'Trakt', exact: true });
   await expect(connectionSection.getByRole('alert')).toHaveText('Trakt could not complete sign-in with the website. Your library is unchanged. Try Connect Trakt again; if this repeats, report this message.');
   await expect(page.getByRole('button', { name: 'Connect Trakt', exact: true })).toBeEnabled();
   await page.setViewportSize({ width: 390, height: 844 });

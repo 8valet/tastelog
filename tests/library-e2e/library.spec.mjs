@@ -145,7 +145,7 @@ test('owner logging, privacy, cross-session saving, catalogs fallback, lists, ba
     }
     await expect(page.getByRole('group', { name: 'Filter by status' })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Genre', exact: true })).toBeVisible();
-    const ratingTrigger = page.getByRole('button', { name: /My rating/ });
+    const ratingTrigger = page.getByRole('button', { name: /^Rating / });
     await ratingTrigger.click();
     await expect(page.getByRole('dialog', { name: 'Filter by rating' })).toBeVisible();
     await page.keyboard.press('Escape');
