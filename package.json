@@ -21,7 +21,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "build:library-css": "node scripts/build-library-css.mjs",
-    "test:library": "node --import=./scripts/typescript-test-register.mjs --test tests/launch.test.ts tests/harbor.test.ts tests/roadmap.test.ts tests/beta-report.test.mjs tests/release-policy.test.mjs tests/setup.test.mjs tests/upgrade-rehearsal.test.mjs tests/privacy-review.test.ts tests/companion.test.mjs tests/library-model.test.ts tests/library-steam.test.ts tests/library-trakt.test.ts tests/library-database.test.mjs tests/library-artwork.test.ts tests/library-performance.test.ts tests/library-index.test.mjs tests/config.test.ts",
+    "test:library": "node --no-wasm-code-gc --import=./scripts/typescript-test-register.mjs --test tests/launch.test.ts tests/harbor.test.ts tests/roadmap.test.ts tests/beta-report.test.mjs tests/release-policy.test.mjs tests/setup.test.mjs tests/upgrade-rehearsal.test.mjs tests/privacy-review.test.ts tests/companion.test.mjs tests/library-model.test.ts tests/library-steam.test.ts tests/library-trakt.test.ts tests/library-database.test.mjs tests/library-artwork.test.ts tests/library-performance.test.ts tests/library-index.test.mjs tests/config.test.ts",
     "test:library:e2e": "playwright test --config playwright.library.config.mjs",
     "test:library:engines": "playwright test --config playwright.engines.config.mjs",
     "test:library:pwa": "playwright test --config playwright.pwa.config.mjs",

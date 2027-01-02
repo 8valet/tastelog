@@ -121,7 +121,11 @@ try{
   await databaseTest();
   compose('up','--build','--wait','--wait-timeout','180','tastelog');
   const origin='http://127.0.0.1:'+settings.TASTELOG_PORT;
-  const get=path=>fetch(origin+path,{signal:AbortSignal.timeout(15000),redirect:'error'});
+  // Synchronous Docker commands can outlast the web server's keep-alive timeout.
+  // Close each probe's connection so the outage check opens a fresh socket.
+  const get=path=>fetch(origin+path,{
+    headers:{connection:'close'},signal:AbortSignal.timeout(15000),redirect:'error'
+  });
   assert.equal(compose('port','tastelog','3000'),'127.0.0.1:'+settings.TASTELOG_PORT);
   const ready=await get('/api/health');
   assert.equal(ready.status,200);

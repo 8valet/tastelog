@@ -10,6 +10,8 @@ The current feature batch is unreleased; its final scope and version are pending
 
 Use Node 24 or newer, `npm ci`, then run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, and the relevant Playwright tests. New UI flows should work with keyboard input, narrow phones, missing artwork, and reduced motion.
 
+The unit test command uses `--no-wasm-code-gc` for short-lived test processes. Repeatedly opening and closing PGlite databases can trigger a [Node 24 WebAssembly crash](https://github.com/nodejs/node/issues/66366). Keep the workaround out of the app server and revisit it when the supported Node versions include the upstream fix.
+
 Use synthetic test data. Never include API keys, passwords, cookies, recovery URLs, personal exports, logs from real accounts, or screenshots of private collections in issues, commits, or pull requests. Keep styles in the canonical CSS sources and regenerate the combined file.
 
 ## Reproduce a change
