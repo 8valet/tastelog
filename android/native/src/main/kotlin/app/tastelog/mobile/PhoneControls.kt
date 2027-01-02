@@ -22,6 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Only the preference persists. Each new activity must pass the gate again.
 internal data class GateState(val enabled: Boolean, val locked: Boolean = enabled) {
@@ -145,15 +150,37 @@ internal class PhoneControls : DefaultLifecycleObserver {
     private fun prompt() {
         val signal = CancellationSignal()
         auth = signal
+        activity.lifecycleScope.launch {
+            try {
+                val challenge = withContext(Dispatchers.IO) { newUnlockChallenge() }
+                if (auth === signal && !signal.isCanceled) showPrompt(signal, challenge)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (auth === signal) {
+                    auth = null
+                    authHint = "Android could not prepare verification. Try again."
+                }
+            }
+        }
+    }
+
+    @RequiresApi(30)
+    private fun showPrompt(signal: CancellationSignal, challenge: UnlockChallenge) {
         BiometricPrompt.Builder(activity)
             .setTitle(if (gate.enabled) "Unlock TasteLog" else "Enable app lock")
             .setAllowedAuthenticators(Authenticators.BIOMETRIC_STRONG or Authenticators.DEVICE_CREDENTIAL)
             .build()
-            .authenticate(signal, activity.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+            .authenticate(BiometricPrompt.CryptoObject(challenge.signer), signal, activity.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     if (auth !== signal || signal.isCanceled) return
                     auth = null
-                    approved()
+                    val verified = try {
+                        challenge.verify(result.cryptoObject?.signature)
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (verified) approved() else authHint = "Verification failed. Try again."
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {

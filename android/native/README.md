@@ -23,7 +23,7 @@ Share a single detail link to TasteLog Native. Review the category and title, or
 
 **Settings → Privacy and reminders** has two independent options. Both start off.
 
-- **App lock** asks for a strong biometric or device credential on Android 11 and later. Older supported versions use the device credential. This hides the workspace when the activity loses focus. Android Keystore protects local storage separately.
+- **App lock** hides the workspace when the activity loses focus. On Android 11 and later, a strong biometric or device credential authorizes Android Keystore to sign a fresh challenge for each prompt. The app verifies the signature before unlocking. Older supported versions use the system device credential screen. The key that protects local storage remains separate.
 - **Daily diary reminder** schedules a generic notification at a chosen local time. Android can delay delivery or block notifications. Sign-out cancels the reminder.
 - In Android’s widget picker, add the TasteLog shortcut widget for search, Diary and Quick Add. It contains no library data and follows the app lock. A shortcut never saves a title by itself.
 

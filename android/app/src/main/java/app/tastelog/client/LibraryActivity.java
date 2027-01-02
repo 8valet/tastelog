@@ -56,7 +56,7 @@ public final class LibraryActivity extends Activity {
         }
         site = Links.origin(getPreferences(MODE_PRIVATE).getString("site", null));
         receive(getIntent());
-        if (site == null) setup(false);
+        if (!scriptsAllowed()) setup(false);
         else {
             openLibrary();
             review();
@@ -203,6 +203,25 @@ public final class LibraryActivity extends Activity {
     }
 
     private void connect(String target) {
+        if (!Links.scriptsAllowed(target, getPreferences(MODE_PRIVATE).getString("scriptOrigin", null))) {
+            new AlertDialog.Builder(this)
+                .setTitle("Trust this TasteLog server?")
+                .setMessage(target + "\n\nThis client needs JavaScript to sign in and show your library. Allow scripts only for a server you trust. Forgetting the server removes permission.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Trust and open", (dialog, which) -> {
+                    getPreferences(MODE_PRIVATE).edit().putString("scriptOrigin", target).apply();
+                    openTrustedServer(target);
+                }).show();
+            return;
+        }
+        openTrustedServer(target);
+    }
+
+    private boolean scriptsAllowed() {
+        return Links.scriptsAllowed(site, getPreferences(MODE_PRIVATE).getString("scriptOrigin", null));
+    }
+
+    private void openTrustedServer(String target) {
         site = target;
         getPreferences(MODE_PRIVATE).edit().putString("site",site).apply();
         openLibrary();
@@ -218,13 +237,15 @@ public final class LibraryActivity extends Activity {
                 getPreferences(MODE_PRIVATE).edit().clear().apply();
                 site = null;
                 WebView cleaner = new WebView(this);
+                cleaner.getSettings().setAllowContentAccess(false);
+                cleaner.getSettings().setAllowFileAccess(false);
                 cleaner.clearCache(true);
                 cleaner.destroy();
                 WebStorage.getInstance().deleteAllData();
                 CookieManager.getInstance().removeAllCookies(unused -> {
                     if (isFinishing() || isDestroyed()) return;
-                    if (target == null) setup(false);
-                    else connect(target);
+                    setup(false);
+                    if (target != null) connect(target);
                 });
             }).show();
     }
@@ -238,7 +259,7 @@ public final class LibraryActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setDomStorageEnabled(true);
-        settings.setJavaScriptEnabled(true);
+        settings.setJavaScriptEnabled(scriptsAllowed());
         settings.setGeolocationEnabled(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);

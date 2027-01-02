@@ -1,10 +1,26 @@
 package app.tastelog.mobile
 
+import java.security.KeyPairGenerator
+import java.security.Signature
+
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.ZonedDateTime
 
 class PhoneControlsTest {
+    @Test fun promptsRequireTheMatchingSignerAndCannotBeReplayed() {
+        val keys = KeyPairGenerator.getInstance("EC").apply { initialize(256) }
+        val pair = keys.generateKeyPair()
+        fun signer() = Signature.getInstance("SHA256withECDSA").apply { initSign(pair.private) }
+        val challenge = UnlockChallenge(signer(), pair.public)
+        assertFalse(challenge.verify(null))
+        assertFalse(challenge.verify(signer()))
+        assertTrue(challenge.verify(challenge.signer))
+        assertFalse(challenge.verify(challenge.signer))
+        val wrongKey = UnlockChallenge(signer(), keys.generateKeyPair().public)
+        assertFalse(wrongKey.verify(wrongKey.signer))
+    }
+
     @Test fun optedOutUntilAuthenticatedAndNeverPersistAnUnlockedSession() {
         val initial = GateState(enabled = false)
         assertFalse(initial.paused().locked)

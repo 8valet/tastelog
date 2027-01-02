@@ -10,7 +10,7 @@ This optional Android client opens a single owner's existing TasteLog server in 
 
 1. Use an installation you control with a trusted HTTPS certificate. Test sign-in in a browser first. Configure the [public origin and proxy](../docs/deployment.md#node-hosting) on the server.
 2. Open **TasteLog**. Enter just the HTTPS origin, such as `https://shelf.example`. Enter a non-default port if needed. Omit the library path, credentials and query string. Check the address before signing in.
-3. Tap **Open library** and use your usual owner sign-in. The app remembers the server and WebView session. Android 17 and later may need local network access for a server on your home network. If a connection fails, the app offers an optional permission request. Check the certificate before retrying.
+3. Tap **Open library**. Check the HTTPS address before choosing **Trust and open**. The web client needs JavaScript for sign-in and editing. Your approval applies to that server and port only. Existing installations will ask once after updating. Forgetting the server clears the approval. Sign in with your owner account. Android 17 and later may need local network access for a server on your home network. If a connection fails, the app offers an optional permission request. Check the certificate before retrying.
 4. Open a title and confirm a progress change. Refresh the desktop library to see it. Changes use the same owner account across devices.
 5. Use Android Back through the browsing history to return to server selection. Sign out before switching accounts. **Forget this server** clears local preferences for the server, cookies and web storage. It does not delete anything on the server or revoke sessions on other devices.
 

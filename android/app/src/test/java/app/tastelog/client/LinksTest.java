@@ -4,6 +4,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LinksTest {
+    @Test public void scriptPermissionIsOptInAndBoundToOneValidatedServer() {
+        String site = "https://shelf.example";
+        assertFalse(Links.scriptsAllowed(site, null));
+        assertFalse(Links.scriptsAllowed(site, site + ":8443"));
+        assertFalse(Links.scriptsAllowed(site, "https://other.example"));
+        assertFalse(Links.scriptsAllowed("http://shelf.example", "http://shelf.example"));
+        assertTrue(Links.scriptsAllowed(site, site));
+    }
+
     @Test public void exportsRequireTheExactOwnerEndpoint() {
         String site = "https://shelf.example";
         String endpoint = site + "/api/library/export";

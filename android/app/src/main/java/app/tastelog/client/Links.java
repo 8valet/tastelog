@@ -38,6 +38,10 @@ final class Links {
         }
     }
 
+    static boolean scriptsAllowed(String site, String trustedOrigin) {
+        return site != null && site.equals(origin(site)) && site.equals(trustedOrigin);
+    }
+
     static boolean within(String origin, String target) {
         if (origin == null || target == null || !target.startsWith(origin + "/")) return false;
         for (int i=0; i<target.length(); i++) {
