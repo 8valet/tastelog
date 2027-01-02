@@ -137,9 +137,15 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
     await expect(viewTitle).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(trigger).toBeInViewport();
-    const header = await trigger.boundingBox();
-    const addLog = await page.getByRole('button', { name: /^Add (title|your first title)$/ }).boundingBox();
-    expect(header.x + header.width).toBeLessThanOrEqual(addLog.x);
+    // Pick lives beside Up next. Add is in the bottom dock, so their horizontal
+    // ranges can overlap even though the buttons are on different rows.
+    const addButton = page.getByRole('button', { name: /^Add (title|your first title)$/ });
+    const viewAll = page.locator('.section-heading').filter({has:trigger}).getByRole('link', {name:'View all'});
+    const [pickBox,addBox,linkBox] = await Promise.all([trigger.boundingBox(),addButton.boundingBox(),viewAll.boundingBox()]);
+    expect(pickBox.x + pickBox.width).toBeLessThanOrEqual(linkBox.x);
+    expect(pickBox.y + pickBox.height).toBeLessThanOrEqual(addBox.y);
+    await trigger.click({trial:true});
+    await addButton.click({trial:true});
     const after = await (await page.request.get('/api/library')).json();
     expect(after).toEqual(before);
     expect(writes).toBe(0);
