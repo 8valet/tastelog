@@ -1,0 +1,93 @@
+diff --git a/src-tauri/tauri.conf.json b/src-tauri/tauri.conf.json
+--- a/src-tauri/tauri.conf.json
++++ b/src-tauri/tauri.conf.json
+@@ -108,5 +108,5 @@
+       "mobile": [],
+       "desktop": {
+-        "schemes": ["harbor", "stremio"]
++        "schemes": ["harbor", "stremio", "tastelog-harbor"]
+       }
+     },
+diff --git a/src/lib/deep-link.ts b/src/lib/deep-link.ts
+index eadf9aa..f285c36 100644
+--- a/src/lib/deep-link.ts
++++ b/src/lib/deep-link.ts
+@@ -1,2 +1,3 @@
++import { handleTasteLog } from "@/lib/tastelog";
+ import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
+
+@@ -104,5 +105,5 @@ export async function startDeepLinkBridge(): Promise<() => void> {
+     const handle = (urls: string[]) => {
+       for (const u of urls) {
+-        if (typeof u !== "string" || u.length === 0) continue;
++        if (typeof u !== "string" || u.length === 0 || handleTasteLog(u)) continue;
+         const open = parseStremioOpen(u);
+         if (open) {
+@@ -118,5 +119,5 @@ export async function startDeepLinkBridge(): Promise<() => void> {
+       await listen<string>("harbor:stremio-deeplink", (e) => {
+         const u = e.payload;
+-        if (typeof u !== "string" || !u) return;
++        if (typeof u !== "string" || !u || handleTasteLog(u)) return;
+         const open = parseStremioOpen(u);
+         if (open) {
+@@ -131,5 +132,5 @@ export async function startDeepLinkBridge(): Promise<() => void> {
+     const forwardLinuxBrowserInstall = async (e: { payload: string }) => {
+       const u = e.payload;
+-      if (typeof u !== "string" || !u) return;
++      if (typeof u !== "string" || !u || handleTasteLog(u)) return;
+       const open = parseStremioOpen(u);
+       if (open) {
+diff --git a/src/lib/watchlist.ts b/src/lib/watchlist.ts
+index e3065d5..426e535 100644
+--- a/src/lib/watchlist.ts
++++ b/src/lib/watchlist.ts
+@@ -172,4 +172,19 @@ export function watchlistAllIds(): string[] {
+ }
+
++export function acceptsLocalRequests(): boolean {
++  return memoryFallback === null;
++}
++
++// External adds must never toggle, trigger cloud sync or evict data on quota errors.
++export function insertReviewedLocal(input: WatchlistInput): boolean {
++  if (memoryFallback || watchlistHas(input.id)) return false;
++  const entries: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
++  if (!Array.isArray(entries) || entries.length !== read().size) return false;
++  const next = JSON.stringify([...entries, toEntry(input)]);
++  localStorage.setItem(KEY, next);
++  for (const notify of subs) notify();
++  return localStorage.getItem(KEY) === next && read().has(input.id);
++}
++
+ export function addToWatchlist(input: string | WatchlistInput): void {
+   const map = read();
+diff --git a/src/views/detail.tsx b/src/views/detail.tsx
+index 8bc36f6..1942ff4 100644
+--- a/src/views/detail.tsx
++++ b/src/views/detail.tsx
+@@ -72,4 +72,5 @@ import {
+ import { useTogether } from "@/lib/together/provider";
+ import { useTrakt } from "@/lib/trakt/provider";
++import { sendToTasteLog, tasteLogLink } from "@/lib/tastelog";
+ import { toggleWatchlist, useInWatchlist } from "@/lib/watchlist";
+ import { findLocalSeriesEpisodes, useInLocalLibrary } from "@/lib/local-library";
+@@ -748,4 +749,5 @@ export function DetailView({
+   const rawTitle = detail?.title ?? meta.name;
+   const title = isAnime ? stripFranchiseSuffix(rawTitle) : rawTitle;
++  const tasteLogUrl = tasteLogLink(meta.id, meta.type, title, isAnime);
+   const listSeed: ListItemInput = {
+     id: meta.id,
+@@ -1533,4 +1535,13 @@ export function DetailView({
+       </section>
+
++      {tasteLogUrl && (
++        <button
++          type="button"
++          className="mx-12 mt-6 rounded-lg bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/20"
++          onClick={() => void sendToTasteLog(tasteLogUrl)}
++        >
++          Quick Add to TasteLog
++        </button>
++      )}
+       <div data-tauri-drag-region className="flex flex-col gap-16 px-12 pb-24 pt-14">
+         {(overview || heroAwardsInline || parentalGuide) && (

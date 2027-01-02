@@ -91,14 +91,35 @@ const server = createServer(async (req, res) => {
     send({ message: 'Unknown test endpoint' }, 404);
   } catch (error) { send({ message: error.message, code: error.code || 'XX000' }, error.code === '40001' ? 409 : 403); }
 });
-await new Promise(resolve => server.listen(3212, '127.0.0.1', resolve));
+if (process.argv[2] === '--beta-local') {
+  const args = process.argv.slice(3);
+  if (args.length && (args.length !== 1 || args[0] !== '--samples')) {
+    throw new Error('Use npm run beta:local or npm run beta:local -- --samples.');
+  }
+  const { startBeta } = await import('./beta-local.mjs');
+  await startBeta({ server, db, ownerId, samples: args[0] === '--samples' });
+} else {
+const engines = process.argv[2] === '--engines';
+const [webPort, fixturePort] = engines ? [47311,47312] : [3211,3212];
+await new Promise(resolve => server.listen(fixturePort, '127.0.0.1', resolve));
 const steam = process.env.LIBRARY_STEAM_FIXTURES === '1' ? {
   NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --import=./tests/fixtures/steam-catalog.mjs').trim(),
   TWITCH_CLIENT_ID: 'synthetic', TWITCH_CLIENT_SECRET: 'synthetic',
 } : {};
-const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'dev', ...(process.env.LIBRARY_TEST_WEBPACK === '1' ? ['--webpack'] : []), '-H', '127.0.0.1', '-p', '3211'], {
+const musicFixtures = process.env.LIBRARY_MUSIC_FIXTURES === '1';
+const screenFixtures = process.env.LIBRARY_SCREEN_FIXTURES === '1';
+const bookFixtures = process.env.LIBRARY_BOOKS_FIXTURES === '1';
+const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'dev', ...(process.env.LIBRARY_TEST_WEBPACK === '1' ? ['--webpack'] : []), '-H', '127.0.0.1', '-p', String(webPort)], {
   stdio: 'inherit', windowsHide: true,
-  env: { ...process.env, LIBRARY_TEST_DIST_DIR: '.next-library-tests', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:3212', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'isolated-test-anon-key', LIBRARY_OWNER_ID: ownerId, TMDB_READ_TOKEN: '', MAL_CLIENT_ID: '', TWITCH_CLIENT_ID: '', TWITCH_CLIENT_SECRET: '', TRAKT_CLIENT_ID: 'isolated-test-client', TRAKT_ENCRYPTION_KEY: 'a'.repeat(64), TRAKT_REDIRECT_URI: 'https://library.example/api/library/trakt/callback', ...steam },
+  env: { ...process.env, LIBRARY_TEST_DIST_DIR: '.next-library-tests', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:' + fixturePort, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'isolated-test-anon-key', LIBRARY_OWNER_ID: ownerId, TMDB_READ_TOKEN: screenFixtures ? 'synthetic-screen' : '', MAL_CLIENT_ID: '', TWITCH_CLIENT_ID: '', TWITCH_CLIENT_SECRET: '', TRAKT_CLIENT_ID: 'isolated-test-client', TRAKT_ENCRYPTION_KEY: 'a'.repeat(64), TRAKT_REDIRECT_URI: 'https://library.example/api/library/trakt/callback', ...steam,
+    MUSICBRAINZ_CONTACT: musicFixtures ? 'owner@example.test' : '',
+    OPEN_LIBRARY_CONTACT: bookFixtures ? 'owner@example.test' : '',
+    ...((musicFixtures || bookFixtures || screenFixtures) && { NODE_OPTIONS: [steam.NODE_OPTIONS ?? process.env.NODE_OPTIONS,
+      screenFixtures && '--import=./tests/fixtures/screen-transport.mjs',
+      bookFixtures && '--import=./tests/fixtures/books-transport.mjs',
+      musicFixtures && '--import=./tests/fixtures/music-transport.mjs'].filter(Boolean).join(' ') }),
+  },
 });
 const stop = () => { child.kill(); server.close(); db.close().finally(() => process.exit()); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop); child.on('exit', () => { server.close(); db.close().finally(() => process.exit()); });
+}

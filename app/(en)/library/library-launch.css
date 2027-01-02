@@ -1,0 +1,34 @@
+.az-library :is(.migration-sources,.migration-mapping,.day-picks) {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:16px 0;
+}
+.az-library :is(.migration-sources>div,.migration-receipt,.day-picks button,.taste-proof) {
+  border:1px solid var(--line);border-radius:12px;background:var(--ink-raised);padding:16px;
+}
+.az-library .migration-sources small,.az-library .day-picks small {
+  display:block;color:var(--paper-dim);margin-top:6px;font-size:14px;
+}
+.az-library .migration :is(select,input[type=file],label) {min-width:0;max-width:100%;width:100%}
+.az-library .migration-receipt details {margin-top:14px}
+.az-library .migration-receipt .text-button {display:block;overflow-wrap:anywhere}
+.az-library .migration-rows {max-height:46vh;overflow:auto;margin:12px 0;scrollbar-gutter:stable}
+.az-library .migration-rows label {padding:12px 4px;border-bottom:1px solid var(--line)}
+.az-library .daily {border:0;margin:0 0 12px;padding:10px 0}
+.az-library .daily>summary .muted {float:right;font-weight:400;font-size:14px}
+.az-library .daily summary {cursor:pointer;overflow-wrap:anywhere}
+.az-library .day-picks button {display:flex;align-items:center;gap:14px;text-align:left;padding:10px;min-width:0}
+.az-library .day-picks button:hover {border-color:var(--paper-dim)}
+.az-library .day-picks button>:first-child {width:54px;flex:none}
+.az-library .day-picks strong {display:block;overflow-wrap:anywhere}
+.az-library .year-lines>div {display:grid;grid-template-columns:auto 1fr;gap:4px 18px;padding:8px 0}
+.az-library .year-lines meter {grid-column:2;width:100%;height:8px;filter:grayscale(1)}
+.az-library .taste-proof {display:block;max-width:370px;width:100%;padding:0;margin:16px 0}
+
+
+@media (max-width:540px) {
+  .az-library .migration-sources {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .az-library .migration-sources>div {padding:10px;overflow-wrap:anywhere}
+  .az-library .migration select {font-size:16px}
+  .az-library .daily {margin:0;padding:0}
+  .az-library .daily>summary {padding:10px 0;font-size:14px}
+  .az-library .daily>summary .muted {display:none}
+}

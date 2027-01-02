@@ -29,20 +29,14 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
   }
   await page.goto('/admin/library');
   const trigger = page.getByRole('button', { name: 'Pick for me', exact: true });
-  await expect(trigger).toBeVisible();
+
   const original = (await (await page.request.get('/api/library')).json()).state;
   try {
     await command(page.request, { op: 'restore', state: emptyState() });
     await page.reload();
-    await trigger.click();
+    await expect(trigger).toHaveCount(0);
     const dialog = page.getByRole('dialog', { name: 'Pick for me', exact: true });
     const category = name => dialog.getByRole('button', { name, exact: true });
-    await expect(dialog.getByRole('button', { name: 'Spin', exact: true })).toBeDisabled();
-    await expect(dialog.getByText('Add titles to a plan or backlog, then try again.')).toBeVisible();
-    for (const name of ['Movies', 'TV shows', 'Anime', 'Games', 'Manga & Comics']) await category(name).click();
-    await expect(dialog.getByText('Choose at least one category to spin.')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(trigger).toBeFocused();
 
     let fixture = emptyState();
     const add = (work, status = 'backlog') => { fixture = applyCommand(fixture, { op: 'save', work, patch: { status } }, crypto.randomUUID()); };
@@ -59,6 +53,12 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
     let writes = 0;
     const countWrite = request => { if (new URL(request.url()).pathname === '/api/library' && request.method() === 'POST') writes++; };
     page.on('request', countWrite);
+    await trigger.click();
+    await category('Movies').click();
+    await expect(dialog.getByText('Choose at least one category to spin.')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Spin', exact: true })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(category('Movies')).toHaveAttribute('aria-pressed', 'true');
@@ -129,7 +129,7 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
     await page.keyboard.press('Escape');
     await expect(trigger).toBeInViewport();
     const header = await trigger.boundingBox();
-    const addLog = await page.getByRole('button', { name: 'Add / Log', exact: true }).boundingBox();
+    const addLog = await page.getByRole('button', { name: /^Add (title|your first title)$/ }).boundingBox();
     expect(header.x + header.width).toBeLessThanOrEqual(addLog.x);
     const after = await (await page.request.get('/api/library')).json();
     expect(after).toEqual(before);

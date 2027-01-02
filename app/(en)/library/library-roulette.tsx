@@ -1,15 +1,18 @@
 'use client';
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { typeNames, types, type LibraryState, type Work } from '../../../lib/library/model';
+import { typeNames, types } from '../../../lib/library/media';
+import type { LibraryState, Work } from '../../../lib/library/model';
 import { pickTitle, plannedTitles } from '../../../lib/library/roulette';
+import { Discover } from './discover';
 import { Cover } from './cover';
 
 type Round = { winner: Work; posters: Work[]; landingIndex: number; spinning: boolean };
 type Props = { state: LibraryState; initialCategory?: Work['type']; onViewTitle: (work: Work) => void };
 
 export function LibraryRoulette({ state, initialCategory, onViewTitle }: Props) {
-  const [categories, setCategories] = useState<Work['type'][]>(() => initialCategory ? [initialCategory] : [...types]);
+  const available = state.preferences?.visibleTypes ?? types;
+  const [categories, setCategories] = useState<Work['type'][]>(() => initialCategory ? [initialCategory] : [...available]);
   const [round, setRound] = useState<Round | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const spinLock = useRef(false);
@@ -65,12 +68,12 @@ export function LibraryRoulette({ state, initialCategory, onViewTitle }: Props) 
     <p className="roulette-intro">Let your backlog pick what’s next.</p>
     <fieldset className="roulette-categories" disabled={spinning}>
       <legend>Pick from</legend>
-      <div>{types.map(type => <button key={type} type="button" aria-pressed={categories.includes(type)} onClick={() => {
+      <div>{available.map(type => <button key={type} type="button" aria-pressed={categories.includes(type)} onClick={() => {
         setCategories(current => current.includes(type) ? current.filter(category => category !== type) : [...current, type]);
         setRound(null);
       }}>{typeNames[type]}</button>)}</div>
     </fieldset>
-    <p className="roulette-count">{candidates.length} {candidates.length === 1 ? 'planned title' : 'planned titles'} · {categories.length === types.length ? 'All categories' : categories.map(type => typeNames[type]).join(', ') || 'No categories selected'}</p>
+    <p className="roulette-count">{candidates.length} {candidates.length === 1 ? 'planned title' : 'planned titles'} · {categories.length === available.length ? 'All categories' : categories.map(type => typeNames[type]).join(', ') || 'No categories selected'}</p>
     <div className="roulette-stage" data-spinning={spinning} aria-hidden="true">
       {posters.length ? <>
         <div className="roulette-marker" />
@@ -88,5 +91,6 @@ export function LibraryRoulette({ state, initialCategory, onViewTitle }: Props) 
       <button type="button" className="primary" disabled={!candidates.length || spinning} onClick={spin}>{spinning ? 'Spinning…' : round ? 'Spin again' : 'Spin'}</button>
       {winner && <button type="button" className="secondary" onClick={() => onViewTitle(winner)}>View title</button>}
     </div>
+    {!spinning && <Discover state={state} categories={categories} open={onViewTitle}/>}
   </div>;
 }

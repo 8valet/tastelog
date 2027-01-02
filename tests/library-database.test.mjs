@@ -1,9 +1,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdir } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { initialize, ownerId as owner, strangerId as stranger } from './fixtures/library-db.mjs';
+import { initialize, upgrade, ownerId as owner, strangerId as stranger } from './fixtures/library-db.mjs';
+
+test('The optional populated trial starts private and cannot replace an existing library', async t => {
+  const { seedTrial } = await import('./fixtures/trial-samples.mjs');
+  const db = new PGlite();
+  t.after(() => db.close());
+  await initialize(db);
+  const read = () => db.query('select document,revision from public.library_state');
+  assert.equal((await read()).rows.length, 0);
+  await seedTrial(db);
+  const {rows: [snapshot]} = await read();
+  const {works, records, events, lists} = snapshot.document;
+  assert.equal(snapshot.revision, 1);
+  assert.equal(works.length, 44);
+  assert.equal(new Set(works.map(work => work.type)).size, 7);
+  assert.ok(works.every(work => work.provider === 'manual' && !work.poster && !work.sourceUrl));
+  assert.equal(records.length, works.length);
+  assert.ok(events.length && lists.length);
+  assert.ok([...records, ...events, ...lists].every(item => item.visibility === 'private'));
+  const guest = await db.transaction(async tx => {
+    await tx.exec('set local role anon');
+    return tx.query('select document from public.library_public');
+  });
+  for (const key of ['works', 'records', 'events', 'lists']) assert.deepEqual(guest.rows[0].document[key], []);
+  await assert.rejects(seedTrial(db), /Library changed/);
+  assert.deepEqual((await read()).rows, [snapshot]);
+});
 
 test('Trakt tokens and reviews are owner-only; leases and generation guards prevent stale commits', async () => {
   const db = new PGlite(); await initialize(db);
@@ -44,7 +70,7 @@ test('Postgres policies deny anonymous/other-account private access; CAS and pub
 });
 
 test('public snapshot migration removes private data already stored for anonymous reads', async () => {
-  const db = new PGlite(); await initialize(db);
+  const db = new PGlite(); await initialize(db, '202610090002_trakt.sql');
   const as = (role, uid, fn) => db.transaction(async tx => {
     await tx.exec(`set local role ${role}`);
     await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [uid]);
@@ -77,8 +103,7 @@ test('public snapshot migration removes private data already stored for anonymou
   await db.query('insert into public.library_owners(id) values($1)', [stranger]);
   await db.query('insert into public.library_public(owner_id, revision, document) values($1, 1, $2)', [stranger, previousPublicSnapshot]);
 
-  const migration = await readFile(resolve('supabase/migrations/202610200001_public_visibility_projection.sql'), 'utf8');
-  await db.exec(migration);
+  await upgrade(db, '202610200001_public_visibility_projection.sql');
   const result = await as('anon', '', tx => tx.query('select document, revision from public.library_public where owner_id = $1', [owner]));
   const { document, revision } = result.rows[0];
   assert.equal(revision, 7);
@@ -97,5 +122,14 @@ test('public snapshot migration removes private data already stored for anonymou
   assert.doesNotMatch(JSON.stringify(document), /PRIVATE_NOTE|PRIVATE_REVIEW|PRIVATE_ACCOUNT|PRIVATE_PLATFORM|PRIVATE_MUTATION_ID/);
   const orphan = await as('anon', '', tx => tx.query('select count(*)::int as count from public.library_public where owner_id = $1', [stranger]));
   assert.equal(orphan.rows[0].count, 0);
+  await upgrade(db);
+  const guest = await as('anon', '', tx => tx.query('select document,revision from public.library_public'));
+  assert.deepEqual(guest.rows, [{ document, revision: 0 }]);
+  const canonical = await as('authenticated', owner, tx => tx.query('select document,revision from public.library_state'));
+  assert.deepEqual(canonical.rows, [{ document: state, revision: 7 }]);
+  await assert.rejects(as('authenticated', owner, tx => tx.query(
+    'select public.library_save(7,$1,$2)', [state, { ...document, preferences: { visibleTypes: [] } }]
+  )), /library_public_no_preferences/);
+  assert.equal((await db.query('select revision from library_state')).rows[0].revision, 7);
   await db.close();
 });

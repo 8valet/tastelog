@@ -3,6 +3,7 @@ import { overviewPicks } from './discovery.ts';
 import { types } from './model.ts';
 
 /**
+ * Payload optimization only. Pass an already published snapshot.
  * The public UI needs the whole collection's lightweight metadata for charts,
  * lists, and facets, but only the featured works need full descriptions on
  * the initial render. Owner snapshots are deliberately never projected:

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>TasteLog · Interactive sample</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0b0c;color:#f3f3f1;font:15px/1.45 system-ui,sans-serif;color-scheme:dark}
+main,header,footer{width:min(1180px,92%);margin:auto}
+header,footer,.row,nav,.tools,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,footer,.row{justify-content:space-between}header{border-bottom:1px solid #343537;padding:20px 0}
+header strong{font-size:21px;letter-spacing:-1px}header strong:before{content:'T';display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid #444;border-radius:8px;font-size:15px;margin-right:10px}
+small,.muted,footer{color:#b8babe;font-size:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,4vw,52px);line-height:1.08;letter-spacing:-.055em;margin:6px 0 10px}h2{letter-spacing:-.035em;font-size:28px}
+.eyebrow{color:#c6c8cb;text-transform:uppercase;font-size:11px;letter-spacing:.16em;font-weight:650}
+.intro{margin:44px 0 30px}.tools{gap:8px}
+button,input{font:inherit;color:inherit;border:1px solid #404143;border-radius:9px;background:#161719;min-height:44px;padding:9px 15px}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:default}button:hover{border-color:#eee;background:#292a2c}button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:4px}
+.white,[aria-pressed=true],button.white:hover{background:#f4f4f3;color:#111}
+nav{border-bottom:1px solid #343537;gap:6px;padding:0 0 15px}nav button,.flat{background:transparent;border-color:transparent;padding:8px 12px;color:#c7c8cb}
+nav button[aria-pressed=true]{background:#26272a;color:#fff}
+#count{margin:22px 0 14px}#shelf{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:28px 14px}
+.tile{display:block;text-align:left;align-self:start;border:0;padding:0;background:transparent;min-width:0}
+.tile:hover{background:transparent}.tile:hover .poster{outline:2px solid #eee;outline-offset:3px}
+.tile strong,.tile small{display:block}.tile strong{margin:10px 0 4px;letter-spacing:-.02em;font-size:16px}.tile small{font-weight:400}
+.poster{display:block;position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;isolation:isolate;background:linear-gradient(155deg,var(--sky),var(--sun))}
+.poster svg{display:block;width:100%;height:100%}.poster text{paint-order:stroke;stroke:#0007;stroke-width:1.4px;font-family:Georgia,serif;font-size:23px;text-anchor:middle;font-weight:600;fill:white}
+.poster.album{background:linear-gradient(160deg,#37383a,#141516)}.album svg{position:absolute;bottom:0;height:67%}
+.album:before{content:'';position:absolute;width:91%;aspect-ratio:1;left:4.5%;top:3%;background:radial-gradient(#080808 3%,#e6dfd6 4% 17%,transparent 18%),repeating-radial-gradient(#303134 2px,#111 4px);border-radius:100%}
+#notice{display:flex;align-items:center;gap:12px;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);max-width:94%;padding:8px 12px 8px 18px;background:#242528;border:1px solid #555;border-radius:14px;box-shadow:0 12px 50px #0009}
+#notice[hidden],[hidden]{display:none!important}
+dialog{background:#101113;color:inherit;max-width:min(94vw,610px);width:100%;max-height:90dvh;border:1px solid #444;border-radius:18px;padding:24px}
+dialog::backdrop{background:#000b}dialog .row{margin-bottom:20px}.detail{display:grid;grid-template-columns:34% 1fr;gap:22px}.detail p{margin-top:10px}.actions{gap:8px;margin-top:16px}
+#stars{display:flex;margin-top:6px}#stars button{padding:0;border:0;background:transparent;font-size:24px;color:#eee;width:44px}
+#history{list-style:none;margin:0;padding:0}#history li{padding:15px 0;border-bottom:1px solid #323335}
+footer{margin:48px auto 110px;border-top:1px solid #343537;padding-top:20px}
+@media(max-width:970px){#shelf{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:710px){#shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 10px}
+header{padding:14px 0}.intro{margin:26px 0 18px}.tools,input{width:100%;min-width:0}.tools{display:grid;grid-template-columns:1fr auto}nav{gap:2px}nav button{font-size:14px;padding:7px}dialog{padding:16px}.detail{display:block}.detail .poster{width:96px;margin:0 auto 16px}.tile strong{font-size:14px}.tile small{font-size:12px}#notice{width:max-content}}
+@media(max-width:370px){#shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<body>
+<header><strong>TasteLog</strong><div class="actions" style="margin:0"><button class="flat" id="diary">Diary (0)</button><button id="pick" class="white">Pick for me</button></div></header>
+<main>
+<div class="row intro"><div><div class="eyebrow">Interactive sample · Private</div><h1>Weekend shelf</h1>
+<p class="muted">Choose a cover to rate it or log your progress. Reload to start over.</p></div>
+<div class="tools"><input type="search" aria-label="Search sample titles" placeholder="Search titles or creators" id="query" maxlength="100"><button id="favorites" aria-pressed="false">Favorites</button></div></div>
+<nav aria-label="Filter by category"></nav>
+<p id="count" class="muted" role="status"></p>
+<div id="shelf"></div>
+<button id="clear" hidden>Clear filters</button>
+</main>
+<footer><span>Fictional titles · Changes stay in this tab · No sign-in or sync</span><button id="reset">Reset sample</button></footer>
+<div id="notice" hidden><span role="status" id="message"></span><button id="undo">Undo</button><button id="dismiss" aria-label="Dismiss">×</button></div>
+<dialog aria-labelledby="heading"><div class="row"><span class="eyebrow" id="kicker"></span><button id="close">Close</button></div>
+<div id="body"></div></dialog>
+<script>
+const categories=['Movies','TV shows','Anime','Games','Manga & Comics','Books','Music'];
+const steps=[1,1,1,30,1,10,1];
+const actions=['Log a watch','Next episode','Next episode','Play 30 min','Read chapter','Read 10 pages','Log a listen'];
+const names=['Lower Tide','High Season','Paper Skies','Lost Aurora','Silver Ink','The Green Gate','Quiet Satellites',
+ 'Winter Orchard','Rooftop Radio','Glass Lantern','Sunken Atlas','Paper Forest','Windswept','Sound of Slate'];
+const palettes=[['#0f4053','#98d2c8','#092129'],['#68372f','#f3c183','#401f21'],['#44426d','#efe0bb','#161633'],['#273345','#de9c96','#160f25'],['#276459','#f2ecba','#0b3030'],['#512838','#ffcc8c','#300f24'],['#225264','#b2f1ef','#063249']];
+const initial=()=>names.map((name,i)=>({name,type:i%7,year:2018+i%7,creator:({5:'Lena Lake',6:'Moon Library',12:'Cora Vale',13:'Low Branch'})[i]||'',
+  progress:[0,3,0,60,5,40,1,1,0,2,0,0,0,2][i],rating:[0,4,0,0,5,0,4,5,0,0,0,0,0,4][i],favorite:[2,4,7,13].includes(i)}));
+let titles=initial(),events=[],previous=null,type=-1,onlyFavorites=false;
+const $=id=>document.getElementById(id),dialog=document.querySelector('dialog');
+function poster(i,prefix='g'){
+ const title=titles[i],album=title.type===6,[sky,sun,ink]=palettes[(i+(i>6?3:0))%7];
+ const words=title.name.split(' '),lines=words.length===3?[words.slice(0,2).join(' '),words[2]]:words;
+ const gradient=prefix+i;
+ const towers=Array.from({length:15},(_,x)=>'<rect x="'+(x*15)+'" y="'+(174-(x*23+i*13)%50)+'" width="14" height="100"/>').join('');
+ const horizon=i%3===0?'<path d="M0 189 Q60 128 120 175 T200 156 V262 H0Z"/>':i%3===1?towers:'<path d="M0 185L26 151L59 183L122 102L168 181L189 159L205 182V250H0Z"/>';
+ const ripples=Array.from({length:8},(_,x)=>'<path d="M-5 '+(219+x*12)+' q45 -15 105 0 t110 0" fill="none" stroke="white" opacity=".23"/>').join('');
+ return '<span aria-hidden="true" class="poster '+(album?'album':'')+'" style="--sky:'+sky+';--sun:'+sun+'"><svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice">'+
+ '<defs><linearGradient id="'+gradient+'" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset=".68" stop-color="'+sun+'"/></linearGradient></defs>'+
+ '<rect width="200" height="300" fill="url(#'+gradient+')"/><circle cx="'+(68+i%4*21)+'" cy="143" r="39" fill="#fff0ba"/>'+
+ '<g fill="'+ink+'">'+horizon+'<rect y="200" width="200" height="100"/></g>'+ripples+
+ '<text x="100" y="'+(album?80:39)+'">'+lines[0]+'</text><text x="100" y="'+(album?104:64)+'">'+(lines[1]||'')+'</text></svg></span>';
+}
+function progress(t){
+ const n=t.progress;
+ return n?['Watched × '+n,'Episode '+n,'Episode '+n,n+' min','Chapter '+n,'Page '+n,'Listens · '+n][t.type]:'Up next';
+}
+function filtered(){
+ const q=$('query').value.trim().toLowerCase();
+ return titles.flatMap((t,i)=>(type===-1||t.type===type)&&(!onlyFavorites||t.favorite)&&(t.name+' '+t.creator).toLowerCase().includes(q)?[i]:[]);
+}
+function render(){
+ const ids=filtered();
+ document.querySelector('nav').innerHTML=['All',...categories].map((c,i)=>'<button aria-pressed="'+(i-1===type)+'">'+c+'</button>').join('');
+ document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{type=i-1;render();document.querySelectorAll('nav button')[i].focus()});
+ $('count').textContent=ids.length?ids.length+(ids.length===1?' title':' titles'):'No matches on this shelf.';
+ $('clear').hidden=!!ids.length;$('pick').disabled=!ids.length;
+ $('favorites').setAttribute('aria-pressed',String(onlyFavorites));
+ $('diary').textContent='Diary ('+events.length+')';
+ $('shelf').innerHTML=ids.map(i=>{
+   const t=titles[i];
+   return '<button class="tile" data-id="'+i+'">'+poster(i)+'<strong>'+t.name+(t.favorite?' ♥':'')+'</strong><small>'+categories[t.type]+'</small><small>'+progress(t)+(t.rating?' · ★ '+t.rating:'')+'</small></button>';
+ }).join('');
+ document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>show(Number(b.dataset.id)));
+}
+function modal(label,markup){
+ $('kicker').textContent=label;$('body').innerHTML=markup;
+ if(!dialog.open)dialog.showModal();
+}
+function change(fn,text){
+ previous=structuredClone({titles,events});fn();dialog.close();render();
+ $('notice').hidden=false;$('message').textContent=text;
+ $('undo').focus({preventScroll:true});
+}
+function show(i){
+ const t=titles[i];
+ modal(categories[t.type]+' · '+t.year,'<div class="detail">'+poster(i,'detail')+'<div><h2 id="heading">'+t.name+'</h2>'+
+ (t.creator?'<p>'+t.creator+'</p>':'')+'<p class="muted">'+progress(t)+'</p><p>Your rating</p><div id="stars"></div>'+
+ '<div class="actions"><button class="white" id="log">'+actions[t.type]+'</button><button id="love">'+(t.favorite?'Remove favorite':'Favorite')+'</button></div></div></div>');
+ for(let score=1;score<=5;score++){
+   const b=document.createElement('button');b.textContent=score<=t.rating?'★':'☆';
+   b.setAttribute('aria-label','Rate '+score+' out of 5');b.setAttribute('aria-pressed',String(score===t.rating));
+   b.onclick=()=>change(()=>t.rating=t.rating===score?0:score,'Rating updated');$('stars').append(b);
+ }
+ $('love').onclick=()=>change(()=>t.favorite=!t.favorite,'Favorites updated');
+ $('log').onclick=()=>change(()=>{
+   t.progress+=steps[t.type];
+   events.unshift({name:t.name,detail:progress(t)});
+ },t.name+' · '+progressAfter(t));
+}
+function progressAfter(t){return progress({...t,progress:t.progress+steps[t.type]})}
+$('diary').onclick=()=>modal('This visit','<h2 id="heading">Diary</h2>'+(events.length?'<ol id="history">'+events.map(e=>'<li><strong>'+e.name+'</strong> · '+e.detail+'</li>').join('')+'</ol>':'<p>Open a title and log your first entry.</p>'));
+$('close').onclick=()=>dialog.close();
+$('query').oninput=render;
+$('favorites').onclick=()=>{onlyFavorites=!onlyFavorites;render()};
+$('clear').onclick=()=>{type=-1;onlyFavorites=false;$('query').value='';render();$('query').focus()};
+$('pick').onclick=()=>{const ids=filtered(),planned=ids.filter(i=>!titles[i].progress);
+ const pool=planned.length?planned:ids;
+ if(!pool.length){$('clear').focus();return}
+ show(pool[Math.floor(Math.random()*pool.length)]);
+};
+$('reset').onclick=()=>{type=-1;onlyFavorites=false;$('query').value='';change(()=>{titles=initial();events=[]},'Sample reset')};
+$('dismiss').onclick=()=>{$('notice').hidden=true;previous=null;$('query').focus()};
+$('undo').onclick=()=>{if(!previous)return;({titles,events}=previous);$('dismiss').click();render()};
+render();
+</script>
+</body>
+</html>

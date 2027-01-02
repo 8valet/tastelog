@@ -67,7 +67,7 @@
 :where(.az-library,.az-library-modal) .section-heading .text-button { font-size: 12px; }
 :where(.az-library,.az-library-modal) .section-heading>.muted { align-items: center; min-height: 44px; font-size: 12px; display: flex; }
 :where(.az-library,.az-library-modal) .continue-row { border-bottom: 1px solid var(--line); align-items: center; gap: 16px; padding: 12px 0; display: flex; }
-:where(.az-library,.az-library-modal) .continue-cover { aspect-ratio: 2/3; object-fit: contain; background: #161717; border-radius: 4px; width: auto; height: 64px; }
+:where(.az-library,.az-library-modal) .continue-cover { aspect-ratio: 2/3; object-fit: cover; background: #161717; border-radius: 4px; width: auto; height: 64px; }
 :where(.az-library,.az-library-modal) .continue-info { flex: 1; min-width: 0; }
 :where(.az-library,.az-library-modal) .continue-info h3 { font-size: 14px; }
 :where(.az-library,.az-library-modal) .continue-info p { color: var(--paper-dim); margin-top: 5px; font-size: 12px; }
@@ -76,7 +76,7 @@
 :where(.az-library,.az-library-modal) .poster-item { min-width: 0; }
 :where(.az-library,.az-library-modal) .poster-button { text-align: left; background: 0 0; border-radius: 5px; width: 100%; padding: 0; display: block; }
 :where(.az-library,.az-library-modal) .poster-frame { aspect-ratio: 2/3; outline-offset: -1px; background: #171919; border-radius: 5px; outline: 1px solid #e9e4da1a; transition: outline-color .15s; display: block; overflow: hidden; }
-:where(.az-library,.az-library-modal) .poster-frame img { object-fit: contain; width: 100%; height: 100%; display: block; }
+:where(.az-library,.az-library-modal) .poster-frame img { object-fit: cover; width: 100%; height: 100%; display: block; }
 :where(.az-library,.az-library-modal) .poster-frame[data-media-type=anime] { outline: 0; }
 :where(.az-library,.az-library-modal) .poster-button:hover .poster-frame,:where(.az-library,.az-library-modal) .poster-button:focus-visible .poster-frame { outline: 2px solid var(--brass); outline-offset: -2px; }
 :where(.az-library,.az-library-modal) .poster-title { overflow-wrap: anywhere; margin-top: 10px; font-size: 13px; line-height: 1.4; display: block; }
@@ -104,7 +104,7 @@
 :where(.az-library,.az-library-modal) .sidebar { border-left: 1px solid var(--line); padding-left: 26px; }
 :where(.az-library,.az-library-modal) .sidebar .section-heading h2 { font-size: 14px; }
 :where(.az-library,.az-library-modal) .diary-mini { gap: 12px; margin-bottom: 19px; display: flex; }
-:where(.az-library,.az-library-modal) .diary-mini img { object-fit: contain; background: var(--ink-raised); border-radius: 3px; width: 39px; height: 57px; }
+:where(.az-library,.az-library-modal) .diary-mini img { object-fit: cover; background: var(--ink-raised); border-radius: 3px; width: 39px; height: 57px; }
 :where(.az-library,.az-library-modal) .diary-mini strong { font-size: 12px; font-weight: 500; display: block; }
 :where(.az-library,.az-library-modal) .diary-mini p { color: var(--paper-dim); margin-top: 4px; font-size: 11px; }
 :where(.az-library,.az-library-modal) .rating-inline { color: var(--brass); vertical-align: middle; align-items: center; gap: 1px; display: inline-flex; }
@@ -118,7 +118,7 @@
 :where(.az-library,.az-library-modal) footer { border-top: 1px solid var(--line); color: var(--paper-dim); justify-content: space-between; align-items: center; gap: 20px; margin-top: 28px; padding: 20px 0 28px; font-size: 12px; display: flex; }
 :where(.az-library,.az-library-modal) footer .text-button { font-size: 12px; }
 :where(.az-library,.az-library-modal) .view-title { justify-content: space-between; align-items: center; gap: 16px; margin: 10px 0 22px; display: flex; }
-:where(.az-library,.az-library-modal) .view-title h2 { font-size: 25px; }
+:where(.az-library,.az-library-modal) .view-title :is(h1,h2) { font-size: 25px; }
 :where(.az-library,.az-library-modal) .view-title p { color: var(--paper-dim); margin-top: 6px; font-size: 13px; }
 :where(.az-library,.az-library-modal) .filters { border-bottom: 1px solid var(--line); flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 24px; padding-bottom: 19px; display: flex; }
 :where(.az-library,.az-library-modal) .filter { min-height: 44px; color: var(--paper-dim); background: 0 0; border-radius: 8px; padding: 10px 15px; font-size: 13px; }
@@ -204,7 +204,7 @@
 :where(.az-library,.az-library-modal) .list-row { border-bottom: 1px solid var(--line); text-align: left; background: 0 0; grid-template-columns: 180px minmax(0,1fr) 44px; align-items: center; gap: 30px; width: 100%; padding: 24px 0; display: grid; }
 :where(.az-library,.az-library-modal) .list-strip { height: 90px; padding-left: 18px; display: flex; }
 :where(.az-library,.az-library-modal) .list-strip img { object-fit: contain; border: 2px solid var(--ink); background: var(--ink-raised); border-radius: 4px; width: 60px; height: 90px; margin-left: -18px; }
-:where(.az-library,.az-library-modal) .list-row h3 { font-size: 18px; }
+:where(.az-library,.az-library-modal) .list-row h2 { font-size: 18px; }
 :where(.az-library,.az-library-modal) .list-row p { color: var(--paper-dim); margin-top: 8px; font-size: 13px; }
 :where(.az-library,.az-library-modal) .list-row:hover h3 { color: var(--brass); }
 :where(.az-library,.az-library-modal) .library-dialog { color: var(--paper); border: 1px solid var(--line); background: #151716; border-radius: 14px; width: min(560px,100% - 40px); max-height: calc(100svh - 48px); padding: 0; box-shadow: 0 24px 70px #0000008c; }
@@ -312,7 +312,7 @@
   :where(.az-library,.az-library-modal) footer { padding-bottom: 25px; display: block; }
   :where(.az-library,.az-library-modal) footer .text-button { margin-top: 8px; display: flex; }
   :where(.az-library,.az-library-modal) .view-title { align-items: flex-start; margin: 0 0 20px; }
-  :where(.az-library,.az-library-modal) .view-title h2 { font-size: 22px; }
+  :where(.az-library,.az-library-modal) .view-title :is(h1,h2) { font-size: 22px; }
   :where(.az-library,.az-library-modal) .view-title .secondary { font-size: 12px; }
   :where(.az-library,.az-library-modal) .filters { gap: 4px; }
   :where(.az-library,.az-library-modal) .filter { padding: 10px 12px; font-size: 12px; }
@@ -341,7 +341,7 @@
   :where(.az-library,.az-library-modal) .list-row { grid-template-columns: 100px minmax(0,1fr) 20px; gap: 15px; }
   :where(.az-library,.az-library-modal) .list-strip { height: 76px; }
   :where(.az-library,.az-library-modal) .list-strip img { width: 51px; height: 76px; margin-left: -24px; }
-  :where(.az-library,.az-library-modal) .list-row h3 { font-size: 16px; }
+  :where(.az-library,.az-library-modal) .list-row h2 { font-size: 16px; }
   :where(.az-library,.az-library-modal) .list-row p { font-size: 12px; }
   :where(.az-library,.az-library-modal) .library-dialog { border-bottom: 0; border-radius: 16px 16px 0 0; width: 100%; max-width: 100%; max-height: 92svh; margin: auto 0 0; }
   :where(.az-library,.az-library-modal) .dialog-top { padding: 15px 20px; }

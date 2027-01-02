@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>TasteLog · Private walkthrough</title>
+<style>
+#week ol{padding-left:24px}#week li{padding:6px 0;color:#bbb}#week a{background:none;display:inline;padding:0;border:0;text-underline-offset:4px;font:inherit}
+#week input{display:block;max-width:100%;font-size:16px;margin:12px 0}#week{border:1px solid #363636;padding:16px;border-radius:12px;margin-bottom:18px}
+article{scroll-margin-top:24px}#week li[data-done="true"]{color:white}
+*{box-sizing:border-box}body{margin:0;background:#0c0c0c;color:#f6f6f6;font:16px/1.55 system-ui,sans-serif;color-scheme:dark}
+main{max-width:760px;margin:auto;padding:28px 22px 80px}header,.bar,.downloads{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #363636;padding:0 0 22px}b{font-size:20px;letter-spacing:-.05em}
+header span,.number{color:#bbb;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(34px,6vw,54px);letter-spacing:-.055em;line-height:1.03;margin:44px 0 16px}
+h2{font-size:21px;margin:0;letter-spacing:-.03em}p{color:#c2c2c2;max-width:65ch;margin:8px 0 18px}
+.bar{margin:24px 0}progress{accent-color:white;flex:1;min-width:120px;height:9px}button,select,a{border-radius:8px;font:inherit;font-size:14px;font-weight:550;padding:11px 15px;min-height:44px;border:1px solid #484848;background:#191919;color:white;cursor:pointer;max-width:100%}
+button.primary{background:white;color:#151515}button:disabled{opacity:.5;cursor:default}button:hover,a:hover,select:hover{border-color:#fff}
+:focus-visible{outline:2px solid white;outline-offset:4px}a{text-decoration:none}.downloads{margin:18px 0 30px}
+article{border-top:1px solid #343434;padding:24px 0;display:grid;grid-template-columns:42px 1fr}.number{padding-top:7px}
+label{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px;color:#ddd}footer{border-top:1px solid #555;padding-top:24px}
+@media(max-width:480px){main{padding:20px 16px 60px}article{grid-template-columns:30px 1fr}select{width:100%}.downloads{gap:6px}.downloads a{padding:10px}}
+.intro{padding:22px 0;border-block:1px solid #383838;margin:28px 0}
+.intro h2{margin-bottom:10px}.intro p:last-child{margin-bottom:0}
+strong{color:#f6f6f6}.primary{display:inline-flex;align-items:center;background:white;color:#121212}
+[hidden]{display:none!important}code{overflow-wrap:anywhere;font-size:14px;color:#eee}
+fieldset{border:0;margin:0;padding:0;min-inline-size:0}
+summary{cursor:pointer;min-height:44px;display:list-item;color:#e4e4e4;font-size:14px;padding-block:10px}
+details p{font-size:15px}article>div{min-width:0}
+article p{margin-bottom:4px}article label{margin-top:8px}
+article[data-complete] .number{color:white;font-weight:700}
+.bar{gap:12px}#message:not(:empty){background:#f2f2f2;color:#090909;padding:15px;border-radius:8px;font-weight:600}
+footer label{margin-top:12px;justify-content:space-between}
+footer select{min-width:min(240px,100%)}
+@media(max-width:480px){h1{margin-top:32px}.intro{padding-block:16px}.intro .primary{justify-content:center;width:100%}}
+</style>
+<main>
+<header><b>TasteLog</b><span>Private beta · 01</span></header>
+<h1>Make a library yours.</h1>
+<p>Try the first three tasks in about ten minutes. The remaining tasks are optional. Use only the fictional samples. This page keeps your choices in this tab and sends nothing.</p>
+<section class="intro" aria-label="Set up your trial">
+<h2>Start with an empty shelf</h2>
+<div id="local" hidden>
+<p><a class="primary" href="http://localhost:46671/admin/library" target="_blank" rel="noopener noreferrer">Open test library ↗</a></p>
+<p>Email &nbsp; <code>owner@library.test</code><br>Password &nbsp; <code>library-test-password</code></p><p>Keep this tab open for your review.</p>
+</div>
+<p id="offline">Open the disposable test library alongside this page. Run <code>npm run beta:local</code> from a clean checkout for a local trial.</p>
+<p>Choose all seven categories, including Music. Select <strong>Try a sample library</strong>, then <strong>Add private samples</strong>. Note roughly how long that took. Your trial data disappears when the local server stops.</p>
+</section>
+<p><strong>Stop if you see private information in the visitor view, an unexpected external action or lost data.</strong> Mark the task “Stop and investigate” and review it before going further.</p>
+<label>Test setup<select id="device"><option>Desktop</option><option>Phone</option><option>Tablet</option><option>Keyboard only</option><option>Screen reader</option></select></label>
+<details id="week"><summary>Try it over seven days</summary>
+<p>Use the fictional library. Download your review when you finish each day. Reopen it here to resume. The review only restores your answers. A restarted demo needs fresh samples.</p>
+<ol id="days"></ol>
+<label>Resume a saved review<input id="resume" type="file" accept=".json,application/json"></label>
+<p id="resume-message" role="status"></p>
+</details>
+<div class="bar"><progress id="meter" max="14" value="0" aria-label="Tasks reviewed"></progress><span id="count" role="status"></span></div>
+<p id="message" role="alert"></p>
+<section id="tasks" aria-label="Walkthrough tasks"></section>
+<footer><h2>Your review</h2>
+<p>Save a local report if you want to keep your answers. It contains a form version, test setup, rough onboarding time, task results and one priority. Review it before sharing. Never share your library backup.</p>
+<label>Time to first save<select id="time"><option>Unsure</option><option>Under 1 minute</option><option>1–3 minutes</option><option>Over 3 minutes</option><option>Could not save</option></select></label>
+<label>First improvement<select id="priority"><option>No preference</option><option>Simpler navigation</option><option>Clearer privacy controls</option><option>Faster logging</option><option>Import guidance</option><option>Calendar reminders</option><option>Connection recovery</option><option>Backup recovery</option><option>Home layout</option><option>Profile presentation</option><option>Bulk editing</option></select></label>
+<div class="bar"><button class="primary" id="export" disabled>Download review</button><button id="reset">Clear answers</button></div>
+</footer>
+<div class="downloads" id="files"><a id="mapped" download="fictional-shelf.csv">Custom shelf CSV</a><a id="csv" download="repeat-watches.csv">Film diary CSV</a><a id="xml" download="sample-list.xml">Anime XML</a><a id="dates" download="sample-regions.json">Regional dates</a></div>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const asFile=(kind,text)=>'data:'+kind+';charset=utf-8,'+encodeURIComponent(text);
+byId('mapped').href=asFile('text/csv',['Film,Stars',...Array.from({length:30},(_,i)=>'Platform '+(i+1)+',8'),'Platform 1,7'].join('\n'));
+byId('csv').href=asFile('text/csv','Name,Year,Watched Date,Rating\nHidden River,2021,2025-02-03,4\nHidden River,2021,2025-02-02,3\n');
+byId('xml').href=asFile('application/xml','<myanimelist><anime><series_title>Train Sky</series_title><my_status>Watching</my_status><my_score>9</my_score><my_watched_episodes>6</my_watched_episodes></anime></myanimelist>');
+const start=new Date();
+const localDay=new Date(Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()));
+byId('dates').href=asFile('application/json',JSON.stringify(['SA','GB'].map((region,i)=>({
+  region,title:'Winter Orchard',year:2027,type:'movies',date:new Date(+localDay+(1+i*4)*86400000).toISOString().slice(0,10),confirmed:true
+})),null,2));
+const tasks=[
+ ['Find a title','Find Winter Orchard, open its page and reload. Go back and find it again another way.','Try Search library or browse Movies in Collection. On a phone, tap Library and then the category heading.'],
+ ['Edit and log','Rate Winter Orchard without adding a diary entry. Then log an episode of Night Platform and undo it.','Open Quick edit on the film and save a rating. Check Diary. Use Continue on the homepage to log the next episode and choose Undo in the notification.'],
+ ['Check privacy','What would a visitor see right now? Check that none of the seven private titles or ratings appear.','Open Preview as visitor on the homepage. Search for Night Platform. Exit preview to return to the owner view.'],
+ ['Bring in a diary','Try the two sample imports. Look for one film with two private entries and an anime at episode six with 4½ stars.','In Settings → Data and backups, preview the film CSV. Import the first row, then match additional dates to add the second. Import the sample anime XML.'],
+ ['Try a regional date','Use the dates file to add tomorrow’s Saudi release for Winter Orchard. Check the homepage reminder, then switch reminders off.','Open My insights → Upcoming releases → Review regional dates. Load the file, choose Saudi Arabia and save the matching date. Enable reminders.'],
+ ['Recover from a failed connection','Use the Octo sample to simulate a changed listener. Check that the previous report disappears. Disconnect the sample.','Open Settings → Integrations → Optional integrations. Enable sample listening reports, open Music, expand Listening and refresh. Change the simulated listener response, refresh again and disconnect.'],
+ ['Keep a backup','Download and review a complete backup of this fictional library. Leave sharing off. Do not restore it.','Open Settings → Data and backups. Download a complete backup and choose that file in Review a library backup. Check the counts and navigate away.'],
+ ['Arrange Home','Move Up next above Activity and check the preview. Save, then return to Home.','Open Settings → Library. Drag the dotted handle or use the arrow buttons. Empty sections are hidden.'],
+ ['Personalize a profile','Try a fictional tagline and a shelf label. Download the profile card. Keep the profile private.','In Settings → Profile, try Showcase and shelf labels, then Share a profile card. Save privately.'],
+ ['Change artwork','Choose an illustrated cover, reload the title and check the result. Restore the original.','Open a title page and expand Customize artwork below About. Choose a design and save.'],
+ ['Undo a batch','Change the status of two private titles, then undo it. Check that the original statuses return.','In Collection, select All statuses. Choose Edit multiple titles, select two, apply the change, then choose Undo.'],
+ ['Map and undo a collection','Import the custom shelf CSV privately. Check that a repeat was skipped. Reload and undo the batch before editing anything else.','In Migration center choose Movies. Map Film to Title and Stars to Rating out of 10. Select all ready and check 30 titles at 4 stars. After reloading, use Undo import.'],
+ ['Rediscover a title','Find a pick for tonight and try a different mood.','Open Today in your library on Home, then Match my mood and time. Choose Finish something.'],
+ ['Check a taste card','Can you tell what the image would reveal? Save a local copy and compare it with the preview.','Open My insights, then Preview your taste card. Check that the file shows category totals without private titles or reviews.']
+];
+if(location.origin==='http://127.0.0.1:46673'){
+ byId('local').hidden=false;byId('offline').hidden=true;
+}
+const responses=tasks.map(([heading,description,hint],i)=>{
+ const article=document.createElement('article');
+ article.id='task'+i;
+ const id='result'+i;
+ if(i===3){
+   const extras=document.createElement('div');
+   extras.innerHTML='<h2>Optional tasks</h2><p>Use only these fictional files. The dates file includes Saudi Arabia and the UK.</p>';
+   byId('tasks').append(extras,byId('files'));
+ }
+ article.innerHTML='<span aria-hidden="true" class="number">'+String(i+1).padStart(2,'0')+'</span><div><h2>'+heading+'</h2><p>'+description+'</p><details><summary>Show a hint</summary><p>'+hint+'</p></details><label for="'+id+'">Result<select id="'+id+'"><option value="">Choose a result</option><option>Easy</option><option>Needed help</option><option>Blocked</option><option>Skipped</option><option>Stop and investigate</option></select></label></div>';
+ byId('tasks').append(article);
+ const select=byId(id);select.addEventListener('change',update);select.setAttribute('aria-label',heading+' result');return select;
+});
+const days=[
+ ['Find, log and check privacy',[0,1,2]],
+ ['Import a diary',[3]],
+ ['Try a release reminder and reconnect',[4,5]],
+ ['Arrange your home and profile',[7,8]],
+ ['Change a cover and undo a batch',[9,10]],
+ ['Map a spreadsheet and undo it',[11]],
+ ['Rediscover, review and back up',[12,13,6]],
+].map(([name,indices],i)=>{
+ const li=document.createElement('li'),link=document.createElement('a'),status=document.createElement('span');
+ link.textContent=name;
+ li.append(link,status);byId('days').append(li);
+ return ()=>{
+   const next=indices.find(index=>!responses[index].value);
+   link.href='#task'+(next??indices[0]);
+   li.dataset.done=String(next===undefined);
+   status.textContent=next===undefined?' · Reviewed':' · Day '+(i+1);
+ };
+});
+const fields={setup:byId('device'),priority:byId('priority'),firstSave:byId('time')};
+const resume=byId('resume'),resumeMessage=byId('resume-message');
+const pristine=()=>responses.every(s=>!s.value)&&Object.values(fields).every(s=>!s.selectedIndex);
+const offered=(el,value)=>[...el.options].some(o=>o.value===value);
+let generation=0;
+resume.onchange=async()=>{
+ const file=resume.files[0];resume.value='';
+ if(!file)return;
+ const ticket=++generation;
+ try{
+   if(file.size>8192||!file.name.toLowerCase().endsWith('.json'))throw Error();
+   const review=JSON.parse(await file.text());
+   if(ticket!==generation)return;
+   if(!pristine()||review?.format!=='tastelog-beta/3'||Object.keys(review).length!==5||
+     !Object.entries(fields).every(([key,el])=>offered(el,review[key]))||
+     !Array.isArray(review.tasks)||review.tasks.length!==tasks.length||
+     !review.tasks.some(r=>r.result!=='Unreviewed')||
+     !review.tasks.every((r,i)=>Object.keys(r).length===2&&r.task===tasks[i][0]&&
+       (r.result==='Unreviewed'||(r.result&&offered(responses[i],r.result)))))throw Error();
+   for(const [key,el] of Object.entries(fields))el.value=review[key];
+   review.tasks.forEach((r,i)=>{responses[i].value=r.result==='Unreviewed'?'':r.result;});
+   resumeMessage.textContent='Answers restored. Your library is unchanged.';
+   update();
+ }catch{
+   if(ticket===generation)resumeMessage.textContent='Use a current fourteen-task review on an empty form. No answers were changed.';
+ }
+};
+function update(){
+ days.forEach(refresh=>refresh());
+ resume.disabled=!pristine();
+ if(!pristine())resume.title='Download and clear the current review before resuming another.';
+ else resume.removeAttribute('title');
+ const n=responses.filter(s=>s.value).length;
+ byId('meter').value=n;byId('count').textContent=n+' of '+tasks.length+' reviewed';
+ byId('export').disabled=!n;
+ const stop=responses.find(s=>s.value==='Stop and investigate');
+ for(const el of responses){el.disabled=Boolean(stop&&el!==stop);el.closest('article').toggleAttribute('data-complete',Boolean(el.value));}
+ byId('message').textContent=stop?'Pause testing. Download your review and report the incident privately before continuing.':'';
+ if(stop)byId('message').scrollIntoView({block:'center'});
+}
+byId('export').onclick=()=>{
+ const data={format:'tastelog-beta/3',firstSave:byId('time').value,setup:byId('device').value,priority:byId('priority').value,tasks:responses.map((r,i)=>({task:tasks[i][0],result:r.value||'Unreviewed'}))};
+ const a=document.createElement('a');a.href=asFile('application/json',JSON.stringify(data,null,2));a.download='tastelog-beta-review.json';a.click();
+};
+for(const el of Object.values(fields))el.addEventListener('change',update);
+byId('reset').onclick=()=>{generation++;resumeMessage.textContent='';for(const el of document.querySelectorAll('select'))el.selectedIndex=0;for(const hint of document.querySelectorAll('details'))hint.open=false;update()};
+update();
+</script>
+</html>

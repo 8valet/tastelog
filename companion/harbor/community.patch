@@ -1,0 +1,99 @@
+diff --git a/src-tauri/tauri.conf.json b/src-tauri/tauri.conf.json
+index b11a2a6..13c1450 100644
+--- a/src-tauri/tauri.conf.json
++++ b/src-tauri/tauri.conf.json
+@@ -124,5 +124,5 @@
+       "mobile": [],
+       "desktop": {
+-        "schemes": ["harbor", "stremio"]
++        "schemes": ["harbor", "stremio", "tastelog-harbor"]
+       }
+     },
+diff --git a/src/lib/deep-link.ts b/src/lib/deep-link.ts
+index ad90d85..c000634 100644
+--- a/src/lib/deep-link.ts
++++ b/src/lib/deep-link.ts
+@@ -1,2 +1,3 @@
++import { handleTasteLog } from "@/lib/tastelog";
+ import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
+ import { focusWindow } from "@/lib/window";
+@@ -231,4 +232,5 @@ export async function startDeepLinkBridge(): Promise<() => void> {
+       for (const u of urls) {
+         if (typeof u !== "string" || u.length === 0) continue;
++        if (handleTasteLog(u)) continue;
+         if (receiveMalCallback(u)) continue;
+         if (routeTogetherInvite(u)) continue;
+@@ -257,4 +259,5 @@ export async function startDeepLinkBridge(): Promise<() => void> {
+         const u = e.payload;
+         if (typeof u !== "string" || !u) return;
++        if (handleTasteLog(u)) return;
+         if (receiveMalCallback(u)) return;
+         if (routeTogetherInvite(u)) return;
+@@ -293,4 +296,5 @@ export async function startDeepLinkBridge(): Promise<() => void> {
+       const u = e.payload;
+       if (typeof u !== "string" || !u) return;
++      if (handleTasteLog(u)) return;
+       if (receiveMalCallback(u)) return;
+       if (routeTogetherInvite(u)) return;
+@@ -339,5 +343,5 @@ export async function startDeepLinkBridge(): Promise<() => void> {
+         for (const u of initial) {
+           if (typeof u !== "string" || !u) continue;
+-          if (isMalCallback(u)) {
++          if (isMalCallback(u) || /^tastelog-harbor:/i.test(u)) {
+             fresh.push(u);
+             continue;
+diff --git a/src/lib/watchlist.ts b/src/lib/watchlist.ts
+index bdfd36d..05e95b0 100644
+--- a/src/lib/watchlist.ts
++++ b/src/lib/watchlist.ts
+@@ -362,4 +362,20 @@ export function watchlistAllIds(): string[] {
+ }
+
++export function acceptsLocalRequests(): boolean {
++  return !isNuvioProviderActive() && !!activeProfileId() && !localStorage.getItem(LEGACY_KEY);
++}
++
++// External requests can only append to this local profile. Never toggle or sync.
++export function insertReviewedLocal(input: WatchlistInput): boolean {
++  if (memoryFallback || !acceptsLocalRequests() || watchlistHas(input.id)) return false;
++  const key = storeKey();
++  const entries: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
++  if (!Array.isArray(entries) || entries.length !== readSnapshot().size) return false;
++  const next = JSON.stringify([...entries, toEntry(input)]);
++  localStorage.setItem(key, next);
++  for (const notify of subs) notify();
++  return localStorage.getItem(key) === next && readSnapshot().has(input.id);
++}
++
+ export function addToWatchlist(input: string | WatchlistInput): void {
+   const map = read();
+diff --git a/src/views/detail.tsx b/src/views/detail.tsx
+index 72f1772..a486dc0 100644
+--- a/src/views/detail.tsx
++++ b/src/views/detail.tsx
+@@ -97,4 +97,5 @@ import {
+ import { useTogether } from "@/lib/together/provider";
+ import { useTrakt } from "@/lib/trakt/provider";
++import { sendToTasteLog, tasteLogLink } from "@/lib/tastelog";
+ import { noteLocalImdbId, toggleWatchlist, useInWatchlist } from "@/lib/watchlist";
+ import {
+@@ -1583,4 +1584,5 @@ export function DetailView({
+   const rawTitle = sourceText.title ?? detail?.title ?? meta.name;
+   const title = isAnime ? stripFranchiseSuffix(rawTitle) : rawTitle;
++  const tasteLogUrl = tasteLogLink(meta.id, meta.type, title, isAnime);
+   const poster =
+     sourceText.poster ??
+@@ -3061,4 +3063,13 @@ export function DetailView({
+       </section>
+
++      {tasteLogUrl && (
++        <button
++          type="button"
++          className="mx-12 mt-6 rounded-lg bg-white/10 px-4 py-3 text-sm font-medium hover:bg-white/20"
++          onClick={() => void sendToTasteLog(tasteLogUrl)}
++        >
++          Quick Add to TasteLog
++        </button>
++      )}
+       <div {...contentDrag} className="flex flex-col gap-16 px-12 pb-24 pt-14">
+         {(overview || hasHeroAside) && (

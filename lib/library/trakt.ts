@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 import { ownerSession, readLibrary, writeLibrary, LibraryError } from './server';
 import { catalogDetails } from './catalog';
 import { privateHeaders } from './http';
+import { libraryOrigin } from './origin';
 import { traktRequestHeaders } from './trakt-request';
 import type { TraktFailureReason } from './trakt-messages';
 import { entryFlags, hash, historyEntry, historySchema, pkce, seal, unseal, type TraktPreview } from './trakt-core';
@@ -24,7 +25,7 @@ function callback() {
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.pathname !== '/api/library/trakt/callback') throw new LibraryError('Trakt needs the registered HTTPS callback.', 503);
   return url;
 }
-function sameHost(request: NextRequest) { if (request.nextUrl.origin !== callback().origin) throw new LibraryError('Connect Trakt from the deployed HTTPS library. Local sign-in is not available for this connection.', 409); }
+function sameHost(request: NextRequest) { if (libraryOrigin(request, process.env.SITE_URL) !== callback().origin) throw new LibraryError('Connect Trakt from the deployed HTTPS library. Local sign-in is not available for this connection.', 409); }
 async function connection() {
   const { client } = await ownerSession(true);
   const result = await client.from('library_trakt').select('*').eq('owner_id', ownerId()).maybeSingle();
@@ -58,8 +59,9 @@ export async function traktStatus(request: NextRequest) {
   const { row } = await connection();
   const stateForStatus = row?.preview ? (await readLibrary(true)).state : null;
   const preview = row?.preview ? { ...row.preview, entries: row.preview.entries.map(v => ({ entry: v.entry, ...entryFlags(stateForStatus, v.entry) })) } : null;
-  return { configured: true, canConnect: request.nextUrl.origin === callback().origin, connected: Boolean(row), username: row?.username, lastChecked: row?.last_checked_at, lastImported: row?.last_imported_at, preview,
-    message: request.nextUrl.origin !== callback().origin ? 'Sign-in requires the deployed HTTPS library. This local page cannot connect Trakt.' : null };
+  const canConnect = libraryOrigin(request, process.env.SITE_URL) === callback().origin;
+  return { configured: true, canConnect, connected: Boolean(row), username: row?.username, lastChecked: row?.last_checked_at, lastImported: row?.last_imported_at, preview,
+    message: !canConnect ? 'Sign-in requires the deployed HTTPS library. This local page cannot connect Trakt.' : null };
 }
 export async function startTrakt(request: NextRequest) {
   sameHost(request);

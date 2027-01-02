@@ -1,0 +1,10 @@
+<resources>
+    <style name="TasteLog" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#070809</item>
+        <item name="android:navigationBarColor">#070809</item>
+        <item name="android:statusBarColor">#070809</item>
+        <item name="android:colorAccent">#F1F1F1</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+    <string name="app_name">TasteLog</string>
+</resources>

@@ -1,0 +1,22 @@
+{
+  "name":"TasteLog",
+  "short_name":"TasteLog",
+  "id":"/admin/library",
+  "description":"Keep a personal library of films, shows, anime, games, comics, books and music.",
+  "start_url":"/admin/library",
+  "scope":"/admin/",
+  "display":"standalone",
+  "background_color":"#070809",
+  "theme_color":"#070809",
+  "icons":[
+    {"src":"/tastelog/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/tastelog/icon-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"/tastelog/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts":[
+    {"name":"My collection","url":"/admin/library?view=collection&status=all"},
+    {"name":"Diary","url":"/admin/library?view=diary"},
+    {"name":"Up next","url":"/admin/library?view=collection&status=backlog"}
+  ],
+  "share_target":{"action":"/admin/share","method":"POST","enctype":"application/x-www-form-urlencoded","params":{"url":"url","text":"text"}}
+}

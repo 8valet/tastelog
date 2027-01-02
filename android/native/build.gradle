@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+android {
+    namespace = 'app.tastelog.mobile'
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+    buildToolsVersion = '37.0.0'
+    defaultConfig {
+        applicationId = 'app.tastelog.mobile'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 19
+        versionName = 'local'
+        manifestPlaceholders = [nativeLabel: "TasteLog Native"]
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        debug {
+            // Opt-in package isolation for device QA. Never replace a signed-in installation.
+            if (project.hasProperty("isolatedNativeQA")) {
+                applicationIdSuffix = ".testbed"
+                manifestPlaceholders = [nativeLabel: "TasteLog Test"]
+            }
+        }
+        local {
+            initWith release
+            debuggable = false
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig = signingConfigs.debug
+        }
+        benchmark {
+            initWith local
+            applicationIdSuffix = ".benchmark"
+            manifestPlaceholders = [nativeLabel: "TasteLog Test"]
+            matchingFallbacks = ['release']
+        }
+    }
+    packaging.resources.excludes += ['META-INF/AL2.0', 'META-INF/LGPL2.1']
+}
+
+dependencies {
+    def compose = platform('androidx.compose:compose-bom:2025.10.01')
+    implementation compose
+    androidTestImplementation compose
+    implementation 'androidx.activity:activity-compose:1.11.0'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.10.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'io.coil-kt:coil-compose:2.7.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    testImplementation 'com.squareup.okhttp3:okhttp-tls:4.12.0'
+    testImplementation 'org.json:json:20240303'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    // Compose's transitive 3.5 test runner uses an input API unavailable on Android 17.
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+}

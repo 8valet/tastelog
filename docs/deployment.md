@@ -1,5 +1,7 @@
 # Deployment
 
+For a container installation, see the [guided Compose setup](guided-install.md#run-the-app). Run the [local release checks](release-readiness.md) with synthetic data before reviewing a hosted deployment.
+
 Tastelog needs a Node.js server; a static export cannot run authentication, catalog lookups, or database writes. Deploy your own instance. The repository does not deploy automatically or reuse the original portfolio's hosting/database.
 
 ## Node hosting
@@ -13,6 +15,12 @@ npm start
 ```
 
 `next start` listens on port 3000 by default. You can pass a different port with `npm start -- -p 3100`. Use a trusted HTTPS reverse proxy in production and keep the app origin consistent with Supabase recovery and Trakt callbacks. Production auth cookies are secure and require HTTPS.
+
+### Site origin behind a proxy
+
+Set `SITE_URL` to the browser origin, including any non-default port. Keep it identical at build time and runtime. Configure the trusted reverse proxy to preserve the external `Host`, replace client-supplied forwarding headers and set `X-Forwarded-Proto` to the actual external scheme. Keep the internal HTTP port on loopback. The JSON and compressed backup endpoints check the configured origin against both the request host and browser origin. An internal Docker hostname cannot substitute for the browser origin.
+
+If sign-in shows an origin error, compare the address bar to `SITE_URL` and check the proxy headers. In particular, use the same loopback name everywhere. Switching between `localhost` and `127.0.0.1` changes the origin. Run `npm run test:compose` with Docker available to exercise a separate synthetic stack.
 
 ## Vercel
 

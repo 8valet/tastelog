@@ -1,11 +1,11 @@
 import 'server-only';
 import { lookupSteam, type SteamQuery } from './steam';
-import { Work, workSchema } from './model';
+import { type Work, workSchema, types } from './model';
+import { defineCatalog, numericCatalogId } from './catalog-adapters';
+import { musicCatalog } from './catalog-music';
+import { createBookCatalog } from './catalog-books';
 import { LibraryError } from './server';
 
-export function catalogAvailability() {
-  return { movies: Boolean(process.env.TMDB_READ_TOKEN), tv: Boolean(process.env.TMDB_READ_TOKEN), anime: Boolean(process.env.MAL_CLIENT_ID), games: Boolean(process.env.TWITCH_CLIENT_ID && process.env.TWITCH_CLIENT_SECRET), comics: Boolean(process.env.MAL_CLIENT_ID) };
-}
 async function request(url: string, init?: RequestInit) {
   const response = await fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(9000) });
   if (response.status === 429) {
@@ -72,38 +72,86 @@ function gameWork(t: Game): Work {
     poster: t.cover?.image_id ? `https://images.igdb.com/igdb/image/upload/t_cover_big/${t.cover.image_id}.jpg` : '', genres: t.genres?.map(g => g.name) || [],
     episodes: null, seasons: null, summary: t.summary || '', provider: 'igdb', providerId: String(t.id), sourceUrl: t.url || `https://www.igdb.com/games/${t.id}` });
 }
-export async function searchCatalog(type: Work['type'], query: string): Promise<Work[]> {
-  if (!catalogAvailability()[type]) throw new LibraryError('This catalog is not connected yet. You can still add a title manually.', 503);
-  try {
-    if (type === 'movies' || type === 'tv') {
-      const kind = type === 'movies' ? 'movie' : 'tv';
-      const [results, genres] = await Promise.all([tmdb(`search/${kind}?query=${encodeURIComponent(query)}&include_adult=false`), tmdb(`genre/${kind}/list`)]);
+function tmdbCatalog(type: 'movies' | 'tv') {
+  const kind = type === 'movies' ? 'movie' : 'tv';
+  return defineCatalog({
+    type, provider: 'tmdb', prefix: 'tmdb:' + kind + ':', accepts: numericCatalogId,
+    available: () => Boolean(process.env.TMDB_READ_TOKEN),
+    async search(query) {
+      const [results, genres] = await Promise.all([
+        tmdb(`search/${kind}?query=${encodeURIComponent(query)}&include_adult=false`), tmdb(`genre/${kind}/list`),
+      ]);
       return (results.results as TmdbTitle[]).slice(0, 20).map(t => tmdbWork(t, type, genres.genres));
-    }
-    if (type === 'anime' || type === 'comics') {
-      const endpoint = type === 'comics' ? 'manga' : 'anime';
-      const fields = type === 'comics' ? malMangaFields : malFields;
+    },
+    details: async id => tmdbWork(await tmdb(`${kind}/${id}`), type),
+  });
+}
+
+function malCatalog(type: 'anime' | 'comics') {
+  const endpoint = type === 'comics' ? 'manga' : 'anime';
+  const fields = type === 'comics' ? malMangaFields : malFields;
+  return defineCatalog({
+    type, provider: 'mal', prefix: 'mal:' + endpoint + ':', accepts: numericCatalogId,
+    available: () => Boolean(process.env.MAL_CLIENT_ID),
+    async search(query) {
       const result = await mal(`${endpoint}?q=${encodeURIComponent(query)}&limit=20&fields=${fields}`);
-      return (result.data as { node: MalTitle }[]).map(t => malWork(t.node, type));
-    }
-    // JSON quoting escapes quotes, slashes and newlines rather than interpolating query syntax.
-    const result = await igdb(`${gameFields} search ${JSON.stringify(query)}; limit 20;`);
-    return (result as Game[]).map(gameWork);
+      return (result.data as { node: MalTitle }[]).slice(0, 20).map(t => malWork(t.node, type));
+    },
+    details: async id => malWork(await mal(`${endpoint}/${id}?fields=${fields}`), type),
+  });
+}
+
+const catalogs = {
+  music: musicCatalog,
+  books: createBookCatalog(()=>process.env.OPEN_LIBRARY_CONTACT?.trim() ?? ''),
+  movies: tmdbCatalog('movies'), tv: tmdbCatalog('tv'),
+  anime: malCatalog('anime'), comics: malCatalog('comics'),
+  games: defineCatalog({
+    type: 'games', provider: 'igdb', prefix: 'igdb:game:', accepts: numericCatalogId,
+    available: () => Boolean(process.env.TWITCH_CLIENT_ID && process.env.TWITCH_CLIENT_SECRET),
+    async search(query) {
+      const result = await igdb(`${gameFields} search ${JSON.stringify(query)}; limit 20;`);
+      return (result as Game[]).slice(0, 20).map(gameWork);
+    },
+    async details(id) {
+      const results = await igdb(`${gameFields} where id = ${id}; limit 1;`);
+      if (!results[0]) throw new LibraryError('That catalog title was not found.', 404);
+      return gameWork(results[0]);
+    },
+  }),
+} satisfies Record<Work['type'], { available: () => boolean }>;
+
+export function catalogAvailability() {
+  return Object.fromEntries(types.map(type => [type, catalogs[type].available()])) as Record<Work['type'], boolean>;
+}
+// A bibliographic match is not a usable Work until the owner chooses a format.
+export async function bookEditions(f:{id?:string;q?:string}) {
+  if (!catalogs.books.available()) throw new LibraryError('Book lookup is disabled.',503);
+  try {
+    return f.id ? [await catalogs.books.details(f.id)] : await catalogs.books.search(f.q!);
+  } catch { throw new LibraryError('Could not load editions. Keep your entry or try again later.',502); }
+}
+export async function searchCatalog(type: Exclude<Work['type'],'books'|'music'>, query: string):Promise<Work[]> {
+  if (!catalogs[type].available()) throw new LibraryError('This catalog is not connected yet. You can still add a title manually.', 503);
+  try {
+    return await catalogs[type].search(query);
   } catch (error) { if (error instanceof LibraryError) throw error; throw new LibraryError('The catalog could not be searched. Try again or add the title manually.', 502); }
 }
-export async function catalogDetails(type: Work['type'], providerId: string): Promise<Work> {
-  if (!/^\d{1,12}$/.test(providerId)) throw new LibraryError('Choose a valid catalog title.');
-  if (!catalogAvailability()[type]) throw new LibraryError('This catalog is not connected.', 503);
+export async function catalogDetails(type: Exclude<Work['type'],'books'|'music'>, providerId: string):Promise<Work> {
+  if ((type==='movies'||type==='tv') && /^tt\d{7,10}$/.test(providerId)){
+    if(!catalogs[type].available())throw new LibraryError('TMDB is not connected.',503);
+    const result=await tmdb('find/'+providerId+'?external_source=imdb_id');
+    const rows=result[type==='movies'?'movie_results':'tv_results'];
+    if(!Array.isArray(rows)||rows.length!==1||!Number.isSafeInteger(rows[0]?.id)||rows[0].id<=0)
+      throw new LibraryError('No unique catalog match. Enter the title manually.',404);
+    const work=tmdbWork(rows[0],type);
+    return {...work,sourceUrl:'https://www.imdb.com/title/'+providerId+'/'};
+  }
+  const catalog = catalogs[type];
+  if (!catalog.accepts(providerId)) throw new LibraryError('Choose a valid catalog title.');
+  if (!catalog.available()) throw new LibraryError('This catalog is not connected.', 503);
   try {
-    if (type === 'movies' || type === 'tv') return tmdbWork(await tmdb(`${type === 'movies' ? 'movie' : 'tv'}/${providerId}`), type);
-    if (type === 'anime' || type === 'comics') {
-      const endpoint = type === 'comics' ? 'manga' : 'anime';
-      const fields = type === 'comics' ? malMangaFields : malFields;
-      return malWork(await mal(`${endpoint}/${providerId}?fields=${fields}`), type);
-    }
-    const results = await igdb(`${gameFields} where id = ${providerId}; limit 1;`);
-    if (!results[0]) throw new LibraryError('That catalog title was not found.', 404);
-    return gameWork(results[0]);
+    return await catalog.details(providerId);
   } catch (error) { if (error instanceof LibraryError) throw error; throw new LibraryError('Title details could not be loaded. Try again.', 502); }
 }
 

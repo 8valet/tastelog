@@ -1,3 +1,4 @@
+import {openEditor} from '../fixtures/editor.mjs';
 import { test, expect } from '@playwright/test';
 
 test('Manga & Comics titles can be entered with a custom format and browsed by category', async ({ page }) => {
@@ -5,12 +6,19 @@ test('Manga & Comics titles can be entered with a custom format and browsed by c
   await page.getByLabel('Email', { exact: true }).fill('owner@library.test');
   await page.getByLabel('Password', { exact: true }).fill('library-test-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('button', { name: 'Add / Log', exact: true }).click();
+  const add = page.getByRole('button', { name: /^Add (title|your first title)$/ });
+  await expect(add).toBeVisible();
+  const starter = page.getByRole('region',{name:'Start your library'}).getByRole('button',{name:'Manga & Comics',pressed:false});
+  if (await starter.count()) {
+    await starter.click();
+    await expect(starter).toHaveCount(0);
+    await expect(add).toBeEnabled();
+  }
+  await add.click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('combobox', { name: 'Category', exact: true }).click();
   await page.getByRole('option', { name: 'Manga & Comics', exact: true }).click();
-  await expect(dialog.getByRole('button', { name: 'Search catalog', exact: true })).toHaveCount(1);
-  await dialog.getByRole('button', { name: 'Can’t find it? Add manually', exact: false }).click();
+  await expect(dialog.getByLabel('Title', { exact: true })).toBeVisible();
   await dialog.getByLabel('Title', { exact: true }).fill('Synthetic Moon Archive');
   await dialog.getByRole('combobox', { name: 'Format', exact: true }).click();
   await page.getByRole('option', { name: 'No format', exact: true }).click();
@@ -27,7 +35,7 @@ test('Manga & Comics titles can be entered with a custom format and browsed by c
   await page.goto('/admin/library?view=overview');
   await expect(page.getByRole('heading', { name: 'Manga & Comics', exact: true })).toBeVisible();
   await page.goto('/admin/library?view=collection&type=comics&status=all');
-  await page.getByRole('button', { name: 'Synthetic Moon Archive', exact: true }).click();
+  await openEditor(page,page.getByRole('button', { name: 'Synthetic Moon Archive', exact: true }));
   await expect(page.locator('.detail-hero p')).toContainText('Manga & Comics');
   await page.getByRole('dialog').getByRole('combobox', { name: 'Status', exact: true }).click();
   await page.getByRole('option', { name: 'Read', exact: true }).click();
@@ -49,7 +57,7 @@ test('Manga & Comics titles can be entered with a custom format and browsed by c
   expect(metadataResponse.status()).toBe(200);
   const updated = await (await page.request.get('/api/library')).json();
   expect(updated.state.works.find(w => w.title === 'Synthetic Moon Archive').format).toBe('Comic strip');
-  await page.getByRole('button', { name: 'Synthetic Moon Archive', exact: true }).click();
+  await openEditor(page,page.getByRole('button', { name: 'Synthetic Moon Archive', exact: true }));
   await page.getByRole('button', { name: 'Edit metadata / match catalog', exact: true }).click();
   await page.getByText('Edit title metadata', { exact: true }).click();
   await page.getByRole('dialog').getByRole('combobox', { name: 'Format', exact: true }).click();

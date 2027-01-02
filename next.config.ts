@@ -12,6 +12,7 @@ const csp = [
 const config: NextConfig = {
   distDir: process.env.LIBRARY_TEST_DIST_DIR || '.next',
   poweredByHeader: false,
+  ...(process.env.TASTELOG_STANDALONE==='1'&&{output:'standalone' as const}),
   images: { remotePatterns: posterImageHosts.map(hostname => ({ protocol: 'https' as const, hostname, pathname: '/**' })) },
   turbopack: { root: process.cwd() },
   async headers() {
@@ -21,6 +22,9 @@ const config: NextConfig = {
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+    ] }, { source: '/admin/tastelog-sw.js', headers: [
+      { key:'Cache-Control', value:'no-cache, no-store, must-revalidate' },
+      { key:'Content-Security-Policy', value:"default-src 'none'; script-src 'self'; connect-src 'self'" },
     ] }];
   },
 };

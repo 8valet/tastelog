@@ -23,3 +23,31 @@ jobs:
           queries: security-extended
       - uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+  android:
+    name: Verify Android and analyze Kotlin
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Prepare JDK and pinned Gradle
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-9.9.3-bin.zip -o gradle.zip
+          echo '4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b  gradle.zip' | sha256sum --check
+          unzip -q gradle.zip
+          echo "$RUNNER_TEMP/gradle-9.9.3/bin" >> "$GITHUB_PATH"
+      - run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'"
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-extended
+      - name: Build both clients and verify the offline benchmark
+        run: |
+          gradle --no-daemon -p android -Dorg.gradle.jvmargs=-Xmx3584m :native:assembleDebugAndroidTest :native:testDebugUnitTest :native:assembleLocal :native:assembleBenchmark :native:lintLocal :app:assembleLocal :app:testDebugUnitTest
+          node scripts/verify-android.mjs
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:java-kotlin
