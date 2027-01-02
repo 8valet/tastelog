@@ -81,11 +81,20 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
     });
     expect(alignment).toBeLessThan(1);
     await expect(dialog.getByRole('button', { name: 'Spin again', exact: true })).toBeEnabled();
-    const actionFits = await dialog.evaluate(node => {
-      const bounds = node.getBoundingClientRect();
-      return [...node.querySelectorAll('.roulette-actions button')].every(button => button.getBoundingClientRect().bottom <= bounds.bottom - 16);
-    });
-    expect(actionFits).toBe(true);
+    // Exercise a wrapped category row and title independently of the runner's fonts.
+    for (const height of [720, 660]) {
+      await page.setViewportSize({width:1280,height});
+      const wrap = height === 660 ? await page.addStyleTag({content:
+        '.roulette-categories > div {max-width: 420px} .roulette-result h3 {max-width: 30ch; margin-inline: auto}'
+      }) : null;
+      const clearance = await dialog.evaluate(node => {
+        const bottom = node.getBoundingClientRect().bottom;
+        return Math.min(...[...node.querySelectorAll('.roulette-actions button')].map(button => bottom - button.getBoundingClientRect().bottom));
+      });
+      expect(clearance, 'Winner actions at '+height+'px').toBeGreaterThanOrEqual(16);
+      if (wrap) await wrap.evaluate(node => node.remove());
+    }
+    await page.setViewportSize({width:1280,height:720});
     await page.screenshot({ path: testInfo.outputPath('roulette-desktop-winner.png') });
     await dialog.getByRole('button', { name: 'View title', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(1);

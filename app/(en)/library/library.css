@@ -667,6 +667,15 @@ body:has(.library-dialog[open]) { overflow: hidden; }
 .az-library-modal .roulette-result h3+p { margin-top: 5px; }
 .az-library-modal .roulette-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .az-library-modal .roulette-actions button { min-width: 120px; }
+/* Leave room for a wrapped winner and both actions on short desktop windows. */
+@media (min-width:761px) and (max-height:780px) {
+  .az-library-modal.library-dialog:has(.library-roulette) { width: min(640px,100% - 40px); }
+  .az-library-modal.library-dialog:has(.library-roulette) .dialog-top { padding-block: 10px; }
+  .az-library-modal.library-dialog:has(.library-roulette) .dialog-body { padding-top: 12px; }
+  .az-library-modal .roulette-categories { margin-top: 12px; }
+  .az-library-modal .roulette-stage { --roulette-card-width: clamp(82px,calc(45svh - 215px),132px); margin-top: 12px; }
+  .az-library-modal .roulette-result { padding-block: 10px; }
+}
 @media (max-width:760px) {
   .az-library .header-actions .secondary { padding: 10px 12px; font-size: 13px; }
   .az-library-modal .roulette-categories>div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
