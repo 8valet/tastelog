@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "TasteLog Quick Add",
+  "version": "0.0.1",
+  "description": "Review this catalog title in your own library.",
+  "permissions": ["activeTab","storage"],
+  "action": {"default_title":"Review in TasteLog","default_popup":"popup.html"}
+}

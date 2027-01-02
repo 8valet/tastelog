@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.application' version '9.5.3'
+}
+
+android {
+    namespace = 'app.tastelog.client'
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+    buildToolsVersion = '37.0.0'
+    defaultConfig {
+        applicationId = 'app.tastelog.client'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = 'local'
+        testInstrumentationRunner = 'app.tastelog.client.StartupCheck'
+    }
+    buildFeatures { buildConfig = false }
+    // A local, non-debuggable client. Distribution requires a separate signing decision.
+    buildTypes {
+        local {
+            initWith release
+            debuggable = false
+            signingConfig = signingConfigs.debug
+        }
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

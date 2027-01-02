@@ -1,3 +1,4 @@
+import { secureLibraryCookie, trialCookieOptions } from './lib/library/session-cookie';
 import { createServerClient } from '@supabase/ssr';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -9,12 +10,13 @@ export async function proxy(request: NextRequest) {
   const isLibraryApi = pathname === '/api/library' || pathname.startsWith('/api/library/');
   if (!isLibraryApi) {
     const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+      cookieOptions: trialCookieOptions(),
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: values => {
           for (const { name, value } of values) request.cookies.set(name, value);
           response = NextResponse.next({ request });
-          for (const { name, value, options } of values) response.cookies.set(name, value, { ...options, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+          for (const { name, value, options } of values) response.cookies.set(name, value, { ...options, sameSite: 'lax', secure: secureLibraryCookie() });
         },
       },
       global: { fetch: (url, options) => fetch(url, { ...options, cache: 'no-store', signal: options?.signal ?? AbortSignal.timeout(12000) }) },

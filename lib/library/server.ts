@@ -1,4 +1,7 @@
 import 'server-only';
+import { secureLibraryCookie, trialCookieOptions } from './session-cookie';
+import { collectionStatus } from './media';
+import { starterCategories } from './preferences';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { applyCommand, emptyState, publishState, stateSchema, writeSchema, type Filters, type Work, type LibraryRecord } from './model';
@@ -13,9 +16,10 @@ export async function libraryClient() {
   if (!configured()) throw new LibraryError('The library database is not connected yet.', 503);
   const jar = await cookies();
   return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    cookieOptions: trialCookieOptions(),
     cookies: {
       getAll: () => jar.getAll(),
-      setAll: values => { try { for (const { name, value, options } of values) jar.set(name, value, { ...options, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' }); } catch { /* Server Components are read-only; proxy refreshes cookies. */ } },
+      setAll: values => { try { for (const { name, value, options } of values) jar.set(name, value, { ...options, sameSite: 'lax', secure: secureLibraryCookie() }); } catch { /* Server Components are read-only; proxy refreshes cookies. */ } },
     },
     global: { fetch: (url, options) => fetch(url, { ...options, cache: 'no-store', signal: options?.signal ?? AbortSignal.timeout(12000) }) },
   });
@@ -27,12 +31,21 @@ export async function ownerSession(required = false) {
   if (required && !owner) throw new LibraryError('Sign in as the library owner to continue.', 401);
   return { client, owner: Boolean(owner) };
 }
-export async function readLibrary(required = false) {
-  const { client, owner } = await ownerSession(required);
+// A preview can only narrow a read. Scope is selected before querying any
+// document, including the first server-rendered collection page.
+async function readSession(visitor: boolean) {
+  return visitor ? { client: await libraryClient(), owner: false } : ownerSession();
+}
+function newOwnerLibrary(): ReturnType<typeof emptyState> {
+  return { ...emptyState(), preferences: { visibleTypes: [...starterCategories] } };
+}
+
+export async function readLibrary(required = false, visitor = false) {
+  const { client, owner } = required ? await ownerSession(true) : await readSession(visitor);
   const table = owner ? 'library_state' : 'library_public';
   const { data, error } = await client.from(table).select('document,revision').eq('owner_id', process.env.LIBRARY_OWNER_ID!).maybeSingle();
   if (error) throw new LibraryError('The library could not be loaded. Check the database setup and try again.', 503);
-  return { state: data ? stateSchema.parse(data.document) : emptyState(), revision: owner ? Number(data?.revision ?? 0) : 0, owner };
+  return { state: data ? stateSchema.parse(data.document) : owner ? newOwnerLibrary() : emptyState(), revision: owner ? Number(data?.revision ?? 0) : 0, owner };
 }
 
 type BrowsePage = { works: Work[]; total: number; page: number; pages: number; genres: [string, number][]; years: number[] };
@@ -44,10 +57,10 @@ function indexFailure() {
  * The initial page never reads library_state.document or library_public.document.
  * Read-model rows are maintained transactionally by library_save triggers.
  */
-export async function readLibraryPage(filters: Filters = {}, includeBrowse = false): Promise<{ snapshot: Preview; initialBrowse?: BrowsePage }> {
-  const { client, owner } = await ownerSession();
+export async function readLibraryPage(filters: Filters = {}, includeBrowse = false, visitor = false): Promise<{ snapshot: Preview; initialBrowse?: BrowsePage }> {
+  const { client, owner } = await readSession(visitor);
   const scope = owner ? 'owner' : 'public';
-  const browseFilters = { ...filters, status: filters.status || (filters.list || !owner ? 'all' : 'completed') };
+  const browseFilters = { ...filters, status: collectionStatus(filters, owner) };
   const common = { p_owner: process.env.LIBRARY_OWNER_ID!, p_scope: scope };
   const [preview, browsing] = await Promise.all([
     client.rpc('library_read_preview', common),
@@ -55,7 +68,9 @@ export async function readLibraryPage(filters: Filters = {}, includeBrowse = fal
   ]);
   if (preview.error || (browsing && browsing.error)) throw indexFailure();
   const snapshot: Preview = {
-    state: preview.data?.state ? stateSchema.parse(preview.data.state) : emptyState(),
+    state: owner && !preview.data?.revision
+      ? newOwnerLibrary()
+      : preview.data?.state ? stateSchema.parse(preview.data.state) : emptyState(),
     revision: owner ? Number(preview.data?.revision ?? 0) : 0,
     owner,
   };
@@ -63,19 +78,19 @@ export async function readLibraryPage(filters: Filters = {}, includeBrowse = fal
   return { snapshot, initialBrowse };
 }
 
-export async function readIndexedBrowse(filters: Filters): Promise<BrowsePage> {
-  const { client, owner } = await ownerSession();
+export async function readIndexedBrowse(filters: Filters, visitor = false): Promise<BrowsePage> {
+  const { client, owner } = await readSession(visitor);
   const { data, error } = await client.rpc('library_browse_index', {
     p_owner: process.env.LIBRARY_OWNER_ID!,
     p_scope: owner ? 'owner' : 'public',
-    p_filters: { ...filters, status: filters.status || (filters.list || !owner ? 'all' : 'completed') },
+    p_filters: { ...filters, status: collectionStatus(filters, owner) },
   });
   if (error || !data || !Array.isArray(data.works)) throw indexFailure();
   return data as BrowsePage;
 }
 
-export async function readIndexedWork(workId: string): Promise<{ work: Work; record: LibraryRecord | null } | null> {
-  const { client, owner } = await ownerSession();
+export async function readIndexedWork(workId: string, visitor = false): Promise<{ work: Work; record: LibraryRecord | null } | null> {
+  const { client, owner } = await readSession(visitor);
   const { data, error } = await client.from('library_read_works').select('work,record')
     .eq('owner_id', process.env.LIBRARY_OWNER_ID!)
     .eq('scope', owner ? 'owner' : 'public')
@@ -90,7 +105,7 @@ export async function writeLibrary(raw: unknown, trakt?: { generation: string; l
   const { client } = await ownerSession(true);
   const { data, error } = await client.from('library_state').select('document,revision').eq('owner_id', process.env.LIBRARY_OWNER_ID!).maybeSingle();
   if (error) throw new LibraryError('Your library could not be loaded. Your changes have not been saved.', 503);
-  const previous = data ? stateSchema.parse(data.document) : emptyState();
+  const previous = data ? stateSchema.parse(data.document) : newOwnerLibrary();
   const revision = Number(data?.revision ?? 0);
   if (previous.applied.includes(input.requestId)) return { state: previous, revision, owner: true };
   if (input.revision !== revision) throw new LibraryError('Your library changed on another device. Refresh the library, then retry; your draft is still here.', 409);

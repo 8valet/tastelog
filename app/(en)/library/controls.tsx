@@ -8,7 +8,10 @@ export type RatingScale = 5 | 10;
 const RatingScaleContext = createContext<{ scale: RatingScale; setScale: (scale: RatingScale) => void }>({ scale: 5, setScale: () => {} });
 const ratingScaleKey = 'tastelog-rating-scale';
 const ratingScaleEvent = 'tastelog-rating-scale-change';
-const readRatingScale = (): RatingScale => window.localStorage.getItem(ratingScaleKey) === '10' ? 10 : 5;
+const readRatingScale = (): RatingScale => {
+  try { return window.localStorage.getItem(ratingScaleKey) === '10' ? 10 : 5; }
+  catch { return 5; }
+};
 const subscribeRatingScale = (listener: () => void) => {
   const onStorage = (event: StorageEvent) => { if (event.key === ratingScaleKey) listener(); };
   window.addEventListener('storage', onStorage);
@@ -16,14 +19,22 @@ const subscribeRatingScale = (listener: () => void) => {
   return () => { window.removeEventListener('storage', onStorage); window.removeEventListener(ratingScaleEvent, listener); };
 };
 export function RatingScaleProvider({ children }: { children: React.ReactNode }) {
-  const scale = useSyncExternalStore<RatingScale>(subscribeRatingScale, readRatingScale, () => 5);
-  const setScale = (next: RatingScale) => { window.localStorage.setItem(ratingScaleKey, String(next)); window.dispatchEvent(new Event(ratingScaleEvent)); };
+  const stored = useSyncExternalStore<RatingScale>(subscribeRatingScale, readRatingScale, () => 5);
+  const [temporary, setTemporary] = useState<RatingScale>();
+  const scale = temporary ?? stored;
+  const setScale = (next: RatingScale) => {
+    try {
+      window.localStorage.setItem(ratingScaleKey, String(next));
+      setTemporary(undefined);
+      window.dispatchEvent(new Event(ratingScaleEvent));
+    } catch { setTemporary(next); }
+  };
   return <RatingScaleContext.Provider value={{ scale, setScale }}>{children}</RatingScaleContext.Provider>;
 }
 export function useRatingScale() { return useContext(RatingScaleContext); }
 const displayedRating = (rating: number, scale: RatingScale) => scale === 10 ? rating * 2 : rating;
 export function Icon({ name }: { name: string }) {
-  const paths = { plus: 'M12 5v14M5 12h14', close: 'm6 6 12 12M6 18 18 6', chevron: 'm6 9 6 6 6-6', check: 'm5 12 4 4L19 6', arrow: 'M5 12h14m-6-6 6 6-6 6', star: 'm12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3L12 17.3l-5.6 3 1.1-6.3L3 9.6l6.2-.9Z' };
+  const paths = { search:'M21 21l-5-5m2-6a8 8 0 1 1-16 0 8 8 0 1 1 16 0', more:'M4 12h.4m7.4 0h.4m7.4 0h.4', plus: 'M12 5v14M5 12h14', close: 'm6 6 12 12M6 18 18 6', chevron: 'm6 9 6 6 6-6', check: 'm5 12 4 4L19 6', arrow: 'M5 12h14m-6-6 6 6-6 6', star: 'm12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3L12 17.3l-5.6 3 1.1-6.3L3 9.6l6.2-.9Z' };
   return <svg aria-hidden="true" className={name === 'chevron' ? 'select-chevron' : undefined} viewBox="0 0 24 24"><path d={paths[name] || paths.arrow} /></svg>;
 }
 export function FieldSelect({ label, value, options, onChange, compact = false }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void; compact?: boolean }) {
@@ -114,12 +125,6 @@ export function ratingFilterLabel(value: string, scale: RatingScale = 5) {
   if (prefix === 'exact:') return scale === 10 ? `${shown}/10 exactly` : `${shown} stars exactly`;
   return scale === 10 ? `${shown}+/10` : `${shown}+ stars`;
 }
-export const statusOptions: [string, string][] = [['backlog', 'Plan to watch / play'], ['wishlist', 'Wishlist'], ['active', 'Watching / playing'], ['completed', 'Watched / finished'], ['paused', 'Paused'], ['dropped', 'Dropped']];
-export function statusesFor(type?: string): [string, string][] {
-  if (type === 'comics') return [['backlog', 'Plan to read'], ['wishlist', 'Wishlist'], ['active', 'Reading'], ['completed', 'Read'], ['paused', 'Paused'], ['dropped', 'Dropped']];
-  return type && type !== 'all' ? [['backlog', type === 'games' ? 'Backlog' : 'Plan to watch'], ['wishlist', 'Wishlist'], ['active', type === 'games' ? 'Playing' : 'Watching'], ['completed', type === 'games' ? 'Played' : 'Watched'], ['paused', 'Paused'], ['dropped', 'Dropped']] : statusOptions;
-}
-
 export function RatingFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const id = useId();
   const { scale } = useRatingScale();

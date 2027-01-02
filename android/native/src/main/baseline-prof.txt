@@ -1,0 +1,4 @@
+# Library scrolling and image drawing. These paths are hot after entering the grid.
+HPLapp/tastelog/mobile/CollectionKt**->**(**)**
+HPLapp/tastelog/mobile/Grid**->**(**)**
+HPLapp/tastelog/mobile/Artwork**->**(**)**

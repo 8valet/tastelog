@@ -1,10 +1,12 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { catalogAvailability, catalogDetails, resolveSteamApps, searchCatalog } from '../../../../lib/library/catalog';
+import { bookEditions, catalogAvailability, catalogDetails, resolveSteamApps, searchCatalog } from '../../../../lib/library/catalog';
 import { ownerSession, LibraryError } from '../../../../lib/library/server';
 import { failure, json } from '../../../../lib/library/http';
 import { types } from '../../../../lib/library/model';
-const input = z.object({ type: z.enum(types), q: z.string().trim().min(2).max(200).optional(), id: z.string().regex(/^\d{1,12}$/).optional() }).refine(v => Boolean(v.q || v.id), 'Enter at least two characters.');
+const input = z.object({
+  type: z.enum(types), q: z.string().trim().min(2).max(200).optional(), id: z.string().min(1).max(100).optional(),
+}).strict().refine(v => Boolean(v.q) !== Boolean(v.id), 'Choose a catalog ID or a search term.');
 const steamInput = z.object({
   type: z.literal('games'),
   steamAppId: z.string().regex(/^[1-9]\d{0,9}$/).transform(Number).pipe(z.number().max(4294967295)),
@@ -26,7 +28,10 @@ export async function GET(request: NextRequest) {
       if (match.work) return json({ ...match, result: 'matched' });
       return json({ ...match, result: match.missing ? 'missing' : 'review' });
     }
+    if (new Set(params.keys()).size !== params.size) throw new LibraryError('Use one value per catalog parameter.');
     const f = input.parse(Object.fromEntries(params));
+    if (f.type === 'music') throw new LibraryError('Use the music metadata search.', 400);
+    if (f.type === 'books') return json({ editions:await bookEditions(f) });
     return json(f.id ? { work: await catalogDetails(f.type, f.id) } : { works: await searchCatalog(f.type, f.q!) });
   } catch (error) { return failure(error); }
 }

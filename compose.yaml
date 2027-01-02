@@ -1,0 +1,32 @@
+services:
+  tastelog:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?Run npm run setup first}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?Set a publishable key}
+        NEXT_PUBLIC_LIBRARY_NAME: ${NEXT_PUBLIC_LIBRARY_NAME:-TasteLog}
+        NEXT_PUBLIC_LIBRARY_DESCRIPTION: ${NEXT_PUBLIC_LIBRARY_DESCRIPTION:-What I watch. What I play. What stays with me.}
+        SITE_URL: ${SITE_URL:?Set the application origin}
+    environment:
+      SITE_URL: ${SITE_URL}
+      LIBRARY_OWNER_ID: ${LIBRARY_OWNER_ID:?Set an owner UUID}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+      OPEN_LIBRARY_CONTACT: ${OPEN_LIBRARY_CONTACT:-}
+      MUSICBRAINZ_CONTACT: ${MUSICBRAINZ_CONTACT:-}
+      TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}
+      MAL_CLIENT_ID: ${MAL_CLIENT_ID:-}
+      TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID:-}
+      TWITCH_CLIENT_SECRET: ${TWITCH_CLIENT_SECRET:-}
+      TRAKT_CLIENT_ID: ${TRAKT_CLIENT_ID:-}
+      TRAKT_REDIRECT_URI: ${TRAKT_REDIRECT_URI:-}
+      TRAKT_ENCRYPTION_KEY: ${TRAKT_ENCRYPTION_KEY:-}
+    ports:
+      - "127.0.0.1:${TASTELOG_PORT:-3000}:3000"
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

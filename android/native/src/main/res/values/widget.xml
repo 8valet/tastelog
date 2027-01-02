@@ -1,0 +1,16 @@
+<resources>
+    <string name="shelf_widget">TasteLog shortcuts</string>
+    <string name="shelf_search">Search</string>
+    <string name="shelf_add">+ Add</string>
+    <string name="shelf_diary">Diary</string>
+    <style name="ShelfShortcut">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">#F6F6F6</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:clickable">true</item>
+    </style>
+</resources>

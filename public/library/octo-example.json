@@ -1,0 +1,33 @@
+{
+  "format": "tastelog-octo-v1",
+  "instance": "studio",
+  "user": "river",
+  "scope": "listener",
+  "people": null,
+  "recording": true,
+  "range": 7,
+  "through": "2026-01-07",
+  "timeZone": "UTC",
+  "rollup": {
+    "days": 7,
+    "hours": 1,
+    "plays": 12,
+    "topSongs": [
+      {"songId": "a", "title": "Quiet Bridge", "artist": "The Paper Sea", "plays": 8, "minutes": 40},
+      {"songId": "b", "title": "Tin Clouds", "artist": "Iri Lake", "plays": 4, "minutes": 20}
+    ],
+    "topArtists": [
+      {"name": "The Paper Sea", "plays": 8, "minutes": 40},
+      {"name": "Iri Lake", "plays": 4, "minutes": 20}
+    ],
+    "perDay": [
+      {"day": "2026-01-01", "hours": 0.25},
+      {"day": "2026-01-02", "hours": 0},
+      {"day": "2026-01-03", "hours": 0},
+      {"day": "2026-01-04", "hours": 0.5},
+      {"day": "2026-01-05", "hours": 0},
+      {"day": "2026-01-06", "hours": 0.25},
+      {"day": "2026-01-07", "hours": 0}
+    ]
+  }
+}

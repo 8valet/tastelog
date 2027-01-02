@@ -1,0 +1,53 @@
+services:
+  fixture:
+    image: node:24-bookworm-slim
+    user: node
+    environment:
+      OWNER_ID: ${LIBRARY_OWNER_ID:?Run the dedicated smoke test}
+    command:
+      - node
+      - -e
+      - |
+        const user={id:process.env.OWNER_ID,email:"owner@library.test",role:"authenticated",aud:"authenticated"};
+        const token=require("node:crypto").randomUUID();
+        let state=null;
+        require("node:http").createServer(async(req,res)=>{
+          res.setHeader("Content-Type","application/json");
+          const reply=(value,status=200)=>{res.statusCode=status;res.end(JSON.stringify(value));};
+          const path=new URL(req.url,"http://fixture").pathname;
+          if(path==="/rest/v1/library_public") return reply([]);
+          if(path==="/rest/v1/rpc/library_read_preview") return reply(null);
+          const body=async()=>{let raw="";for await(const chunk of req)raw+=chunk;return JSON.parse(raw);};
+          if(path==="/auth/v1/token"&&req.method==="POST"){
+            const login=await body();
+            if(login.email!==user.email||login.password!=="smoke-only") return reply({msg:"Login failed"},400);
+            return reply({user,access_token:token,refresh_token:"smoke-refresh",token_type:"bearer",expires_in:3600});
+          }
+          if(req.headers.authorization!=="Bearer "+token) return reply({},401);
+          if(path==="/auth/v1/user") return reply(user);
+          if(path==="/rest/v1/library_state") return reply(state?[state]:[]);
+          if(path==="/rest/v1/rpc/library_save"&&req.method==="POST"){
+            const change=await body();
+            const revision=state?.revision??0;
+            if(change.expected_revision!==revision) return reply({code:"40001"},409);
+            state={document:change.next_document,revision:revision+1};
+            return reply(state.revision);
+          }
+          reply({},404);
+        }).listen(4677)
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_PASSWORD: ${SMOKE_PASSWORD:?Run the dedicated smoke test}
+    ports:
+      - "127.0.0.1::5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  tastelog:
+    restart: "no"
+    depends_on: [fixture]

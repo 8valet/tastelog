@@ -1,22 +1,50 @@
-# Tastelog
+# TasteLog
 
 [![CI](https://github.com/8valet/tastelog/actions/workflows/ci.yml/badge.svg)](https://github.com/8valet/tastelog/actions/workflows/ci.yml)
 
-Your taste, logged. A self-hosted personal library for movies, TV, anime, manga, comics, and games.
+[Development roadmap](docs/product-roadmap.md) · [Release checks](docs/release-readiness.md) · [Integration boundaries](docs/provider-review.md)
+
+Your taste, logged. A self-hosted personal library for movies, TV, anime, manga, comics, books, games, and music.
 
 Keep a collection, rate titles with half stars, write a diary, organize lists, and choose what to watch, read, or play next. Each installation belongs to one owner. Visitors see only the titles, diary entries, and lists you choose to publish.
 
-![Tastelog collection featuring sample titles from movies, anime, and games](docs/screenshots/overview.png)
+![TasteLog daily shelf with fictional favorites and recommendations](docs/screenshots/tour.png)
 
-[Watch the short demo](docs/demo.gif) · [WebM recording](docs/demo.webm) · [Setup guide](docs/setup.md) · [Contributing](CONTRIBUTING.md)
+## Choose how to start
+
+| I want to… | Start here | What gets saved |
+| --- | --- | --- |
+| Look around in a browser | Download [demo.html](docs/demo.html) and open it offline | This small sample resets on reload |
+| Try the full app | Run `npm run try` in a fresh checkout with Node.js 24+ and npm | The local trial discards changes on shutdown |
+| Keep my own library | Follow the [guided installation](docs/guided-install.md#start-a-new-library) with a dedicated Supabase project | Titles and notes persist and start private |
+| Update an existing library | [Back up and review the upgrade](docs/guided-install.md#upgrade-an-existing-library) first | Keep your owner account and migration history |
+
+The local trial installs dependencies if needed, prints a sample sign-in and opens up 44 fictional titles in seven categories. Keep it on localhost with sample data only. Press Ctrl+C to end the trial. Run `npm run tour` for the [product tour](docs/index.html) and a recording of the full app.
+
+**Keeping your library?** One owner manages each installation. Supabase handles sign-in and storage with or without Docker. You can add titles manually and import supported files without catalog keys. The [Android app](android/native/README.md) connects to your installation over HTTPS.
+
+[Run a seven-day trial](docs/private-beta.md#try-it-over-seven-days) · [Try the empty-library walkthrough](docs/private-beta.md) · [Import a collection](docs/migration.md)
+
+[Watch the short demo](docs/demo.gif) · [Phone layout](docs/screenshots/phone.png) · [Title details](docs/screenshots/title.png) · [WebM recording](docs/demo.webm) · [Setup guide](docs/setup.md) · [Contributing](CONTRIBUTING.md)
 
 ## Features
 
-- Movies, TV, anime, manga, comics, and games in one collection, with poster and list views.
+- [Harbor and Stremio](docs/watch-apps.md) support pasted title links, an optional Quick Add shortcut and a device preference for opening films, series and anime. Each save stays under your control.
+
+- [TasteLog Native](android/native/README.md) is the optional Kotlin and Jetpack Compose app. Try the offline demo or connect to your own HTTPS installation for the Bookshelf, cover grid, diary and private offline edits. The [original Android client](android/README.md) remains separate.
+
+- [Quick Add and progress](docs/quick-add.md) lets you preview a catalog link, log an episode range, track a playthrough or update reading and listening progress from Continue.
+
+- New libraries start with Movies, TV shows, Anime and Games. Add Books, Manga & Comics or Music, or hide and reorder any category in **Customize library**. [Category settings](docs/setup.md#choose-your-categories) leave saved titles, imports and sharing unchanged.
+- [Install TasteLog on your phone](docs/phone-app.md) and choose Bookshelf, Spotlight or Journal in **Settings → Appearance**. When the connection drops, you can browse titles already loaded in the open tab and confirm a pending progress update after reconnecting.
+- On phones, open **Library** and tap the heading to change categories. **Filters** lets you switch from the default **Cover grid** to **Reading list**. Your browser remembers that choice across categories. Desktop views stay independent.
+- Add print books, ebooks and audiobooks by hand or use [optional Open Library lookup](docs/integrations.md#books). Search by author, track your position, keep private quotes and set a reading goal.
+- Keep albums, artists and tracks separately. Log repeat listens, review monthly plays and track private ownership formats. [Music setup and local history](docs/integrations.md#music) are optional.
 - Search, genre/status/rating/year filters, sorting, and shareable view URLs.
 - Choose half stars on a five-star scale or whole points out of ten. Current ratings and diary ratings stay separate.
 - Diary entries, reviews, favorites, ordered lists, and recoverable removal.
-- Activity statistics by year or lifetime.
+- **Today in your library** brings back anniversary entries and rotating favorites, suggests something to finish and helps match a plan to your mood and time. My insights shows your yearly activity, diary milestones and a downloadable image with category counts.
+- [Migration center](docs/migration.md) previews Letterboxd and Goodreads CSV files, MyAnimeList XML and custom spreadsheets. Import reviewed rows privately and undo the batch until the next edit.
 - **Pick for me**: a spinning poster reel that fairly picks from your planned titles.
 - Optional TMDB, MyAnimeList, and IGDB catalog search, using your own credentials.
 - Optional [Steam companion API](#steam-companion-api) for game status, ratings and private wishlist imports.
@@ -25,39 +53,30 @@ Keep a collection, rate titles with half stars, write a diary, organize lists, a
 - Owner login through Supabase, with separate private and public database documents plus transactionally maintained indexed read tables.
 - Keyboard controls, reduced motion, and responsive phone layouts.
 
-Installs start empty. No real collection, account, API credentials, or personal poster mappings are included. The screenshots and demo use a disposable local account with three recognizable sample titles; the ratings and backlog statuses are illustrative. Their artwork is loaded from the relevant catalog image services and is not included in the MIT license.
+New libraries start empty. The tour images use 44 fictional titles. The walkthrough recording uses seven. Both use disposable accounts and built-in illustrations. You can add private samples during setup or start with your own titles.
 
 ## Quick start
 
-Requires Node.js 24 or newer and npm. Supabase is required for login and saving. Catalog APIs and Trakt are optional.
+Use Node.js 24 or newer and npm from a checkout with the [guided installer](docs/guided-install.md). Create a Supabase project, disable public and anonymous signups and create one confirmed owner. For an existing library, follow the [upgrade instructions](docs/guided-install.md#upgrade-an-existing-library) first.
 
 ```sh
-git clone https://github.com/8valet/tastelog.git
-cd tastelog
 npm ci
-```
-
-Copy `.env.example` to `.env.local`:
-
-```sh
-# macOS / Linux
-cp .env.example .env.local
-```
-
-```powershell
-# Windows PowerShell
-Copy-Item .env.example .env.local
-```
-
-Follow [database and owner setup](docs/setup.md), then run:
-
-```sh
+npm run setup
+npm run doctor
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The home route opens `/library`; sign in at `/admin/library`. Without database settings, the app shows setup instructions and does not save data.
+For a guided Docker installation, run `npm ci` and then `npm run self-host`. This checks Compose, offers a database preview and asks separately before database changes and container startup.
 
-![Pick for me roulette with sample movie, anime, and game covers](docs/screenshots/roulette.png)
+Review the migration plan in setup and confirm it before starting the app. You can also use [Docker Compose](docs/guided-install.md#run-the-app) or follow the [manual SQL instructions](docs/setup.md). Supabase provides authentication and storage in both cases. Catalog APIs and Trakt are optional.
+
+Open [the owner workspace](http://localhost:3000/admin/library). Start empty or choose **Try a sample library**. The sample entries are private. Check the [visitor view](http://localhost:3000/library) in a signed-out browser.
+
+Use **Search library** or **Ctrl / Cmd + K** to find titles across visible categories. Open a cover for details. For quick edits, use the actions button, right-click or press and hold a collection cover. Settings groups appearance, library choices, profile, privacy, integrations and backups.
+
+[See the first-run screen](docs/screenshots/welcome.png)
+
+![Pick for me with fictional sample covers](docs/screenshots/roulette.png)
 
 ## Configuration
 
@@ -90,6 +109,15 @@ These routes require an authenticated library owner. A separate client supplies 
 
 Imports add new games privately. They leave existing and removed titles alone. Editing a shared game can change its public rating or status, even when the accompanying note or diary entry is private. Restoring a removed collection entry requires an explicit action in **Recently removed** and starts it private.
 
+## Try a private beta locally
+
+Use a separate clean checkout and run `npm ci`. Choose one local trial.
+
+- Run `npm run beta:local` for an empty library with a [guided walkthrough](docs/private-beta.md).
+- Run `npm run beta:local -- --samples` to [browse 44 private examples](docs/private-beta.md#explore-a-populated-library) across all seven categories.
+
+Use the address and fictional sign-in printed by the launcher. Keep the trial on your machine. Its database disappears when you stop it.
+
 ## Development
 
 TasteLog is the canonical source for future reusable library development. See the
@@ -103,22 +131,25 @@ npm run lint
 npm run typecheck
 npx playwright install chromium
 npm run test:library:e2e     # Isolated browser flows on ports 3211/3212
+npx playwright install firefox webkit
+npm run test:library:engines # Selected flows across three engines on ports 47311/47312
 npm run build
 npm start
 npm run check:release        # Scan tracked release files for excluded material
+npm run test:compose         # Optional local container and PostgreSQL rehearsal
 ```
 
 The browser fixture runs its own synthetic authentication service and PGlite database. It never connects to your Supabase project or live catalog APIs. Test credentials are deliberately fake and are used only by the separate test process. Test results do not prove live provider availability or email delivery.
 
 To exercise Steam matching and imports offline, set `LIBRARY_STEAM_FIXTURES=1` for `npm run test:library:e2e -- steam.spec.mjs`. The default run covers installations without an IGDB configuration.
 
-Regenerate the public demo media with `node scripts/record-demo.mjs`. It starts the same isolated local service, signs in with disposable test credentials, and uses a temporary database. The browser fetches the sample covers from their catalog image hosts; no live account or provider API keys are used.
+Run `node scripts/record-demo.mjs` separately from Playwright to refresh the documentation screenshots, GIF and WebM. It starts a temporary database and records the private sample library. The browser blocks external requests during capture.
 
 Edit `app/(en)/library/library-base.css` and `library-additions.css` for styling. `npm run build:library-css` compiles them into `library.css`; production builds run it automatically. The `(en)` route group organizes files and does not appear in URLs.
 
 ## Scope
 
-Tastelog is a single-owner application, not a multi-user hosted service. Each person deploys their own copy and supplies their own database and API settings. It does not include public signup, automatic tracker sync, Steam achievements, or episode-level synchronization. Trakt imports require review and never write back to Trakt. Third-party tracker exports need conversion to the versioned Tastelog backup schema; there is no general Letterboxd/MAL/Backloggd import wizard.
+TasteLog supports one owner per installation. Each owner supplies a database and optional catalog credentials. Public signup and automatic tracker sync are outside this release. Trakt imports require review and never write back. Review CSV and MyAnimeList XML imports before saving. Use a full JSON backup to transfer an entire TasteLog library.
 
 The library supports up to 5,000 titles, 20,000 diary events and 1,000 lists. See [backup and restore limits](docs/setup.md#backups) before restoring a large library.
 
@@ -126,4 +157,4 @@ The library supports up to 5,000 titles, 20,000 diary events and 1,000 lists. Se
 
 Application code is [MIT licensed](LICENSE), copyright 2026 [8valet](https://github.com/8valet). Third-party providers, metadata, posters, and trademarks retain their respective rights and terms; the MIT license does not grant rights to their content. The bundled Trakt logo is provider attribution artwork, not original application art. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Tastelog was extracted from the author's personal portfolio library into a standalone application. The public repository starts with fresh history and contains no original account configuration or records.
+TasteLog began as a personal portfolio library. This project keeps its reusable features separate from any owner's branding, records and deployment.

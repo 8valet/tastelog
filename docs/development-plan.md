@@ -1,6 +1,10 @@
 # Library development and planned release
 
-Recorded 2026-11-16. Release scope finalized as v1.2.0.
+For the current unreleased work see the [product roadmap](product-roadmap.md), [implementation log](roadmap-progress.md) and [candidate review](handoff.md). The next release has no selected version. Keep each installation private by default and keep downstream changes separate.
+
+## Historical scope
+
+Recorded 2026-11-16 for v1.2.0.
 This release adds the Manga & Comics category, editable reading formats, and
 MyAnimeList manga catalog search. Publication is tracked by the GitHub release tag.
 
@@ -69,9 +73,11 @@ the visitor default and public overview projection.
   collection entries, even if their metadata is visible through a public list.
 - [x] Refresh the projection on successful owner saves. Existing snapshots
   keep their public-only ordering until refreshed by a save.
-- [ ] Verify privacy and owner/public ordering with model, database, and browser
-  tests using synthetic data, including favorites, private diary history,
-  removals, no shared titles, existing snapshots, and repeat upgrades.
+- [x] Cover private diary ordering, removal and the last shared title in
+  [collection flow](../tests/library-e2e/10-collection-flow.spec.mjs). The
+  [model tests](../tests/library-model.test.ts) cover favorites and older
+  snapshots. The [index tests](../tests/library-index.test.mjs) check
+  anonymous reads and repeat upgrades.
 
 The server derives the order from the owner state when saving. It publishes
 only the category, overview label, and up to five eligible title IDs per
@@ -96,8 +102,8 @@ Reproduction: open
 records. In a single browser evaluation, click the Genre: Drama chip and then
 the completed-status button before React renders new search parameters.
 Expected: `genre` stays absent, `status=completed`, and unrelated filters survive.
-Current TasteLog source builds both changes from the captured `useSearchParams`
-snapshot, so the second action can restore Drama. PR #1 retains that code.
+The earlier implementation built both changes from the captured
+`useSearchParams` snapshot, so the second action could restore Drama.
 
 The portfolio fix constructs parameters from `window.location.search` and derives
 the current view from those parameters. `history.pushState` updates synchronously,
@@ -107,9 +113,12 @@ so the next action composes with the previous one before React catches up.
 - [x] Verify the deterministic same-turn regression with the synthetic test
   server. It failed before the port and passed after it, including Back and
   Forward restoration.
-- [ ] Cover owner and visitor browsing, diary view retention, page reset,
-  year/decade exclusivity, and explicit URL filters beyond the rapid-action
-  regression.
+- [x] Cover owner and visitor browsing in the [collection flow
+  tests](../tests/library-e2e/10-collection-flow.spec.mjs). Selecting a
+  decade clears the year, selecting a year clears the decade, and both
+  reset pagination while keeping explicit category, search, genre, status
+  and sort choices. Diary pagination and Back preserve the selected view,
+  category, search and date range.
 - [ ] Keep the portfolio fix until its replacement is verified in a stable
   TasteLog adoption; do not overwrite it with an older upstream implementation.
 

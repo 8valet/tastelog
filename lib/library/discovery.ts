@@ -1,3 +1,4 @@
+import { mediaByType } from './media.ts';
 import type { LibraryState, Work } from './model.ts';
 import { matchesTitle, searchKey } from './text.ts';
 
@@ -6,11 +7,12 @@ export function duplicateCandidates(state: LibraryState) {
   const groups = new Map<string, Work[]>(), seen = new Set<string>(), pairs: [Work, Work][] = [];
   for (const work of state.works.filter(w => active.has(w.id))) {
     for (const title of [work.title, ...(work.aliases || [])]) {
-      const key = `${work.type === 'games' ? 'game' : 'screen'}:${searchKey(title)}`;
+      if(!searchKey(title))continue;
+      const key = `${mediaByType[work.type].duplicateGroup}:${searchKey(title)}`;
       for (const other of groups.get(key) || []) {
         if (other.id === work.id || work.year && other.year && work.year !== other.year) continue;
         const pair = [other.id, work.id].sort().join('|');
-        if (!seen.has(pair)) { pairs.push([other, work]); seen.add(pair); }
+        if (!seen.has(pair)) { pairs.push([other, work]); if(pairs.length===100)return pairs; seen.add(pair); }
       }
       groups.set(key, [...(groups.get(key) || []), work]);
     }
@@ -45,6 +47,6 @@ export function rankOverviewPicks(state: LibraryState, type: Work['type']) {
   const favorites = records.filter(r => r.favorite).sort((a, b) => a.favorite! - b.favorite!);
   if (favorites.length) return { label: 'Favorites', records: favorites.slice(0, overviewPickLimit) };
   const lastWatch = new Map<string, string>();
-  for (const e of state.events) if (!e.deletedAt && e.date && (!lastWatch.has(e.workId) || lastWatch.get(e.workId)! < e.date)) lastWatch.set(e.workId, e.date);
-  return { label: type === 'comics' ? 'Recently read' : 'Recently watched / finished', records: records.filter(r => r.status === 'completed').sort((a, b) => (lastWatch.get(b.workId) || '').localeCompare(lastWatch.get(a.workId) || '') || b.updatedAt.localeCompare(a.updatedAt) || a.workId.localeCompare(b.workId)).slice(0, overviewPickLimit) };
+  for (const e of state.events) if (!e.deletedAt && !e.diaryOnly && e.date && (!lastWatch.has(e.workId) || lastWatch.get(e.workId)! < e.date)) lastWatch.set(e.workId, e.date);
+  return { label: 'Recently watched / finished' as const, records: records.filter(r => r.status === 'completed').sort((a, b) => (lastWatch.get(b.workId) || '').localeCompare(lastWatch.get(a.workId) || '') || b.updatedAt.localeCompare(a.updatedAt) || a.workId.localeCompare(b.workId)).slice(0, overviewPickLimit) };
 }

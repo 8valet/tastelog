@@ -51,6 +51,9 @@ test('local edits, source references and tombstones survive later imports; publi
   s = applyCommand(s, { op: 'event', event: { ...input, date: '2020-01-01', rating: 3.5, review: 'My edit', visibility: 'public' } }, 'c');
   s = applyCommand(s, { op: 'trakt-import', entries: [e, entry(2)] }, 'd');
   assert.equal(s.events[0].review, 'My edit'); assert.deepEqual(s.events[0].source, source); assert.equal(s.records[0].notes, 'private note'); assert.equal(s.records[0].status, 'paused'); assert.equal(s.records[0].rating, 4.5); assert.equal(s.records[0].episodes, 9);
+  // The stable local ID identifies the import service, never the raw account or event number.
+  assert.match(publishState(s).events[0].id, /^trakt:[a-f0-9]{64}$/);
+  assert.equal(publishState(s).events[0].id, e.event.id);
   assert.equal(publishState(s).events[0].source, undefined); assert.ok(!JSON.stringify(publishState(s)).includes(account));
   s = applyCommand(s, { op: 'event-delete', id: e.event.id, restore: false }, 'e'); s = applyCommand(s, { op: 'trakt-import', entries: [e] }, 'f'); assert.ok(s.events[0].deletedAt); assert.equal(entryFlags(s, e).duplicate, true);
   s = applyCommand(s, { op: 'remove', workId: work.id, restore: false }, 'g'); s = applyCommand(s, { op: 'trakt-import', entries: [entry(3)] }, 'h'); assert.equal(s.events.length, 2); assert.ok(s.records[0].deletedAt);

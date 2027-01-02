@@ -6,7 +6,7 @@ test('visitors see all shared statuses and can still filter completed titles', a
   await page.getByLabel('Email', { exact: true }).fill('owner@library.test');
   await page.getByLabel('Password', { exact: true }).fill('library-test-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Add / Log', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Add (title|your first title)$/ })).toBeVisible();
 
   const work = { ...suggestions[0], id: 'manual:visitor-status', title: 'The Visitor Test Film' };
   const snapshot = await (await page.request.get('/api/library')).json();
@@ -24,6 +24,18 @@ test('visitors see all shared statuses and can still filter completed titles', a
   const title = visitor.getByRole('button', { name: work.title, exact: true });
   const all = visitor.getByRole('button', { name: 'All statuses', exact: true });
   await expect(title).toBeVisible();
+  await visitor.setViewportSize({width:390,height:844});
+  await visitor.screenshot({path:'work/review/browse-390.png'});
+  for (const width of [320,390,768,1280]) {
+    await visitor.setViewportSize({ width, height: 844 });
+    await expect(title).toBeInViewport();
+    expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  const filters = visitor.getByRole('button', { name: /^Filters/ });
+  await filters.press('Enter');
+  await expect(visitor.getByRole('dialog', { name: 'Collection filters' })).toBeVisible();
+  await visitor.keyboard.press('Escape');
+  await expect(filters).toBeFocused();
   await expect(all).toHaveAttribute('aria-pressed', 'true');
   await visitor.getByRole('button', { name: 'Finished', exact: true }).click();
   await expect(title).toHaveCount(0);

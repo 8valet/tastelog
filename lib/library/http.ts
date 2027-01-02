@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { LibraryError, ownerSession } from './server';
 import { LibraryCommandError, maxRestoreBytes, maxUploadBytes } from './model';
+import { sameOriginWrite } from './origin';
 
 export const privateHeaders = { 'Cache-Control': 'private, no-store, max-age=0', 'Vary': 'Cookie', 'X-Robots-Tag': 'noindex, nofollow' };
 export function json(value: unknown, status = 200) { return NextResponse.json(value, { status, headers: privateHeaders }); }
@@ -13,9 +14,11 @@ export function failure(error: unknown) {
   if (error instanceof LibraryError && error.status === 429) response.headers.set('Retry-After', String(error.retryAfter ?? 60));
   return response;
 }
+function requireOrigin(request: NextRequest) {
+  if (!sameOriginWrite(request, process.env.SITE_URL)) throw new LibraryError('Open this form on the library website before submitting.', 403);
+}
 export async function body(request: NextRequest, limit = maxUploadBytes) {
-  const origin = request.headers.get('origin');
-  if (origin !== request.nextUrl.origin) throw new LibraryError('Open this form on the library website before submitting.', 403);
+  requireOrigin(request);
   if (!request.headers.get('content-type')?.startsWith('application/json')) throw new LibraryError('Send a JSON request.', 415);
   if (Number(request.headers.get('content-length') ?? 0) > limit) throw new LibraryError('This file is too large.', 413);
   const reader = request.body?.getReader();
@@ -25,7 +28,7 @@ export async function body(request: NextRequest, limit = maxUploadBytes) {
 
 export async function libraryWriteBody(request: NextRequest) {
   if (request.headers.get('content-type') !== 'application/gzip') return body(request);
-  if (request.headers.get('origin') !== request.nextUrl.origin) throw new LibraryError('Open this form on the library website before submitting.', 403);
+  requireOrigin(request);
   if (!request.body) throw new LibraryError('The request is empty.');
   await ownerSession(true);
   let bytes = 0;

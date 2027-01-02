@@ -1,5 +1,6 @@
 'use client';
 
+import { mediaByType } from '../../../lib/library/media';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { LibraryState, typeNames, types, Work } from '../../../lib/library/model';
 
@@ -45,8 +46,15 @@ function titleIdsForPeriod(state: LibraryState, period: StatsPeriod, finishedOnl
 }
 
 function PeriodButtons({ years, period, onChange }: { years: number[]; period: StatsPeriod; onChange: Props['onPeriodChange'] }) {
+  const earlier = years.length > 3 ? years.slice(0, -2).reverse() : [];
+  const selected = typeof period === 'number' && earlier.includes(period) ? period : '';
   return <div className="stats-period" role="group" aria-label="Statistics period">
-    {years.map(year => <button key={year} type="button" aria-pressed={period === year} onClick={() => onChange(year)}>{year}</button>)}
+    {earlier.length > 0 && <select aria-label="Earlier activity years" value={selected}
+      data-active={selected !== ''} onChange={event => onChange(Number(event.currentTarget.value))}>
+      <option value="" disabled>Earlier</option>
+      {earlier.map(year => <option key={year} value={year}>{year}</option>)}
+    </select>}
+    {years.slice(earlier.length).map(year => <button key={year} type="button" aria-pressed={period === year} onClick={() => onChange(year)}>{year}</button>)}
     <button key="lifetime" type="button" aria-pressed={period === 'lifetime'} onClick={() => onChange('lifetime')}>Lifetime</button>
   </div>;
 }
@@ -133,18 +141,16 @@ export function LibraryStats({ state, period, years, onPeriodChange, type }: Pro
   }, [state, type, period, finishedOnly, worksById]);
   const rows = useMemo(() => type
     ? genreCounts
-    : types.map(mediaType => ({ label: typeNames[mediaType], value: titleIds.get(mediaType)?.size ?? 0 })),
-  [genreCounts, titleIds, type]);
+    : (state.preferences?.visibleTypes ?? state.publishedProfile?.visibleTypes ?? types).map(mediaType => ({ label: typeNames[mediaType], value: titleIds.get(mediaType)?.size ?? 0 })),
+  [genreCounts, titleIds, type, state.preferences, state.publishedProfile]);
 
   const periodName = period === 'lifetime' ? 'Lifetime' : String(period);
   const experiencedTotal = type ? selectedIds?.size ?? 0 : rows.reduce((sum, row) => sum + row.value, 0);
   const withGenreCount = type ? [...(selectedIds ?? [])].filter(id => (worksById.get(id)?.genres.length ?? 0) > 0).length : 0;
   const titleScope = finishedOnly ? 'finished' : 'started or finished';
-  const categoryCount = type === 'games'
-    ? `${experiencedTotal} ${experiencedTotal === 1 ? 'game played' : 'games played'}`
-    : type === 'comics'
-      ? `${experiencedTotal} ${experiencedTotal === 1 ? 'title read' : 'titles read'}`
-    : `${experiencedTotal} ${experiencedTotal === 1 ? 'title watched' : 'titles watched'}`;
+  const medium = type && mediaByType[type];
+  const verb = medium?.labels.completed.toLowerCase();
+  const categoryCount = medium && [experiencedTotal, medium.unit + (experiencedTotal === 1 ? '' : 's'), verb].join(' ');
   const summary = type
     ? `${categoryCount} · ${titleScope} · ${periodName}`
     : period === 'lifetime'
@@ -153,11 +159,7 @@ export function LibraryStats({ state, period, years, onPeriodChange, type }: Pro
   const heading = type ? 'Your taste' : 'Library activity';
   const tableLabel = type ? `${typeNames[type]} genres in ${periodName}` : `Library titles in ${periodName}`;
   const coverage = type ? `Genre data: ${withGenreCount} of ${experiencedTotal} titles · Titles can have more than one genre.` : undefined;
-  const metricLabel = type
-    ? type === 'games'
-      ? finishedOnly ? 'games finished' : 'games played'
-      : `${type === 'anime' ? 'anime titles' : typeNames[type].toLowerCase()} ${finishedOnly ? 'finished' : type === 'comics' ? 'read' : 'watched'}`
-    : 'titles';
+  const metricLabel = medium ? medium.metric + ' ' + (finishedOnly ? 'finished' : verb) : 'titles';
   const metricContext = type
     ? periodName === 'Lifetime' ? 'Lifetime' : `in ${periodName}`
     : period === 'lifetime' ? 'experienced across your library' : `with dated activity · ${periodName}`;

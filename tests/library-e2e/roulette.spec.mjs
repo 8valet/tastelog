@@ -29,20 +29,14 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
   }
   await page.goto('/admin/library');
   const trigger = page.getByRole('button', { name: 'Pick for me', exact: true });
-  await expect(trigger).toBeVisible();
+
   const original = (await (await page.request.get('/api/library')).json()).state;
   try {
     await command(page.request, { op: 'restore', state: emptyState() });
     await page.reload();
-    await trigger.click();
+    await expect(trigger).toHaveCount(0);
     const dialog = page.getByRole('dialog', { name: 'Pick for me', exact: true });
     const category = name => dialog.getByRole('button', { name, exact: true });
-    await expect(dialog.getByRole('button', { name: 'Spin', exact: true })).toBeDisabled();
-    await expect(dialog.getByText('Add titles to a plan or backlog, then try again.')).toBeVisible();
-    for (const name of ['Movies', 'TV shows', 'Anime', 'Games', 'Manga & Comics']) await category(name).click();
-    await expect(dialog.getByText('Choose at least one category to spin.')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(trigger).toBeFocused();
 
     let fixture = emptyState();
     const add = (work, status = 'backlog') => { fixture = applyCommand(fixture, { op: 'save', work, patch: { status } }, crypto.randomUUID()); };
@@ -59,6 +53,12 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
     let writes = 0;
     const countWrite = request => { if (new URL(request.url()).pathname === '/api/library' && request.method() === 'POST') writes++; };
     page.on('request', countWrite);
+    await trigger.click();
+    await category('Movies').click();
+    await expect(dialog.getByText('Choose at least one category to spin.')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Spin', exact: true })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(category('Movies')).toHaveAttribute('aria-pressed', 'true');
@@ -81,11 +81,20 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
     });
     expect(alignment).toBeLessThan(1);
     await expect(dialog.getByRole('button', { name: 'Spin again', exact: true })).toBeEnabled();
-    const actionFits = await dialog.evaluate(node => {
-      const bounds = node.getBoundingClientRect();
-      return [...node.querySelectorAll('.roulette-actions button')].every(button => button.getBoundingClientRect().bottom <= bounds.bottom - 16);
-    });
-    expect(actionFits).toBe(true);
+    // Exercise a wrapped category row and title independently of the runner's fonts.
+    for (const height of [720, 660]) {
+      await page.setViewportSize({width:1280,height});
+      const wrap = height === 660 ? await page.addStyleTag({content:
+        '.roulette-categories > div {max-width: 420px} .roulette-result h3 {max-width: 30ch; margin-inline: auto}'
+      }) : null;
+      const clearance = await dialog.evaluate(node => {
+        const bottom = node.getBoundingClientRect().bottom;
+        return Math.min(...[...node.querySelectorAll('.roulette-actions button')].map(button => bottom - button.getBoundingClientRect().bottom));
+      });
+      expect(clearance, 'Winner actions at '+height+'px').toBeGreaterThanOrEqual(16);
+      if (wrap) await wrap.evaluate(node => node.remove());
+    }
+    await page.setViewportSize({width:1280,height:720});
     await page.screenshot({ path: testInfo.outputPath('roulette-desktop-winner.png') });
     await dialog.getByRole('button', { name: 'View title', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -128,9 +137,15 @@ test('owner roulette: full planned pool, fair reel landing, keyboard, mobile and
     await expect(viewTitle).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(trigger).toBeInViewport();
-    const header = await trigger.boundingBox();
-    const addLog = await page.getByRole('button', { name: 'Add / Log', exact: true }).boundingBox();
-    expect(header.x + header.width).toBeLessThanOrEqual(addLog.x);
+    // Pick lives beside Up next. Add is in the bottom dock, so their horizontal
+    // ranges can overlap even though the buttons are on different rows.
+    const addButton = page.getByRole('button', { name: /^Add (title|your first title)$/ });
+    const viewAll = page.locator('.section-heading').filter({has:trigger}).getByRole('link', {name:'View all'});
+    const [pickBox,addBox,linkBox] = await Promise.all([trigger.boundingBox(),addButton.boundingBox(),viewAll.boundingBox()]);
+    expect(pickBox.x + pickBox.width).toBeLessThanOrEqual(linkBox.x);
+    expect(pickBox.y + pickBox.height).toBeLessThanOrEqual(addBox.y);
+    await trigger.click({trial:true});
+    await addButton.click({trial:true});
     const after = await (await page.request.get('/api/library')).json();
     expect(after).toEqual(before);
     expect(writes).toBe(0);

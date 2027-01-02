@@ -7,7 +7,39 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev
+      - run: npm audit
+      - run: npm run check:release
+      - run: npm run check:history
+      - run: node --import=./scripts/typescript-test-register.mjs scripts/roadmap-capacity.mjs
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:library:e2e
+      - name: Verify optional book and music lookup with local fixtures
+        run: npm run test:library:e2e -- books.spec.mjs music.spec.mjs -g "ambiguous catalog result|artist or release identifier"
+        env:
+          LIBRARY_BOOKS_FIXTURES: '1'
+          LIBRARY_MUSIC_FIXTURES: '1'
+      - name: Verify Steam with the isolated IGDB fixture
+        run: npm run test:library:e2e -- steam.spec.mjs
+        env:
+          LIBRARY_STEAM_FIXTURES: '1'
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -15,15 +47,19 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm audit --omit=dev
-      - run: npm run check:release
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - run: npm run typecheck
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:library:e2e
-      - name: Verify Steam with the isolated IGDB fixture
-        run: npm run test:library:e2e -- steam.spec.mjs
-        env:
-          LIBRARY_STEAM_FIXTURES: '1'
+      - run: npm run test:compose
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run stage:tour
+      - run: npm run test:tour
+      - run: npm run test:library:engines
+      - run: npm run test:library:pwa
