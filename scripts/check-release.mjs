@@ -1,7 +1,7 @@
 // Scan only tracked release files. Never print a matching secret.
 import { execFileSync } from 'node:child_process';
 import { excludedPath, sensitiveContent } from './release-policy.mjs';
-import { lstatSync, readFileSync } from 'node:fs';
+import { readLocalText } from './local-file.mjs';
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
 if (!files.length) throw new Error('No tracked release files to check. Stage the intended release first.');
 let failed = false;
@@ -13,9 +13,15 @@ if (extra.length) {
   failed = true;
 }
 for (const file of files) {
-  if (excludedPath(file) || !lstatSync(file).isFile()) { console.error(`Excluded release path: ${file}`); failed = true; continue; }
-  if (/\.(?:png|jpe?g|webp|gif|ico)$/i.test(file)) continue;
-  const contents = readFileSync(file, 'utf8');
+  if (excludedPath(file)) { console.error(`Excluded release path: ${file}`); failed = true; continue; }
+  let contents;
+  try {
+    contents = readLocalText(file, {skipContents: /\.(?:png|jpe?g|webp|gif|ico)$/i.test(file)});
+  } catch {
+    console.error(`Unreadable or non-regular release file: ${file}`);
+    failed = true;
+    continue;
+  }
   if (sensitiveContent(contents)) {
     console.error(`Review possible secret or personal content in: ${file}`); failed = true;
   }

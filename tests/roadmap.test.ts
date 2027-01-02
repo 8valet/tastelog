@@ -1,6 +1,21 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {parseMal} from '../lib/library/mal-import.ts';
 import {capabilities,capability,harbor,octo,readOnce} from '../lib/library/connectors.ts';
+
+test('MyAnimeList reads only direct text fields and rejects malformed or ambiguous entries',()=>{
+  const xml=(title:string)=>'<myanimelist><myinfo>Ignore me</myinfo><anime><series_title>'+title+
+    '</series_title><my_status>Watching</my_status><my_score>7</my_score><my_watched_episodes>4</my_watched_episodes></anime></myanimelist>';
+  const [row]=parseMal(xml('Clouds &amp; <![CDATA[Rain]]>'));
+  assert.equal(row.title,'Clouds & Rain');
+  assert.equal(row.rating,3.5);
+  assert.equal(row.progress,4);
+  assert.equal(row.review,'');
+  for(const bad of [xml('<extra>Nested</extra>'),xml('First</series_title><series_title>Second'),
+    xml('Broken').slice(0,-1),xml('Unknown &unlisted;'),xml('Wrong').replace('myanimelist','list')]){
+    assert.throws(()=>parseMal(bad),/valid MyAnimeList/);
+  }
+});
 
 test('Preferences never grant an unsupported capability',async()=>{
   for(const action of capabilities)assert.equal(capability(harbor,'movies',action,false),'off');

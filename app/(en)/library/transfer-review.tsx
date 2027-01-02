@@ -1,6 +1,5 @@
 import {useMemo,useRef,useState} from 'react';
 import {types,typeNames,type Work} from '../../../lib/library/model';
-import {parseMal} from '../../../lib/library/mal-import';
 import {csvColumns,fields,type Columns,parseTransfer,reviewRows,type ImportRow} from '../../../lib/library/transfer';
 import type {Actions} from './identity';
 
@@ -67,7 +66,10 @@ export function TransferReview({state,save,busy,startOpen,repair}:Actions & {sta
           if(file.size>2000000)throw Error('Use a file under 2 MB.');
           const data=await file.text();
           if(id!==generation.current)return;
-          if(data.trimStart().startsWith('<'))preview(parseMal(data));
+          if(data.trimStart().startsWith('<')){
+            const {parseMal}=await import('../../../lib/library/mal-import');
+            if(id===generation.current)preview(parseMal(data));
+          }
           else{const labels=csvColumns(data);columns(labels);keep(data);parse(data);}
         }catch(e){if(id===generation.current)warn(e instanceof Error?e.message:'Cannot open this file.');}
       }}/></label>

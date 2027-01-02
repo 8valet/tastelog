@@ -1,4 +1,4 @@
-import {lstatSync,readFileSync} from 'node:fs';
+import {readLocalText} from './local-file.mjs';
 import {pathToFileURL} from 'node:url';
 import {z} from 'zod';
 
@@ -60,9 +60,8 @@ export function summarize(inputs){
 }
 
 export function readReview(path){
-  const meta=lstatSync(path);
-  if(!meta.isFile()||meta.size>8192||!path.toLowerCase().endsWith('.json'))throw new Error('Invalid review file');
-  return JSON.parse(readFileSync(path,'utf8'));
+  if(!path.toLowerCase().endsWith('.json'))throw new Error('Invalid review file');
+  return JSON.parse(readLocalText(path,{limit:8192}));
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
